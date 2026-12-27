@@ -723,6 +723,7 @@ export class BoardView {
     this._flat = [];
     /** @type {Cell|null} */
     this._selected = null;
+    this._reshuffleRun = 0;
     this.root.style.setProperty('--rows', String(this.rows));
     this.root.style.setProperty('--cols', String(this.cols));
   }
@@ -752,6 +753,7 @@ export class BoardView {
     this.root.style.setProperty('--cols', String(this.cols));
     this.root.dataset.rows = String(this.rows);
     this.root.dataset.cols = String(this.cols);
+    this._reshuffleRun += 1; // invalidate any pending reshuffle cleanup
     this.root.classList.remove('is-reshuffling');
 
     const frag = document.createDocumentFragment();
@@ -783,6 +785,7 @@ export class BoardView {
    */
   sync(board) {
     if (!Array.isArray(board) || board.length === 0) return this;
+    this._reshuffleRun += 1; // invalidate any pending reshuffle cleanup
     const rows = board.length;
     const cols = Array.isArray(board[0]) ? board[0].length : 0;
     if (
@@ -1116,10 +1119,13 @@ export class BoardView {
       btn.style.setProperty('--shuffle-i', String(i));
       btn.style.setProperty('--shuffle-dir', (i % 2 === 0 ? 1 : -1).toString());
     }
+    const runId = (this._reshuffleRun += 1);
     this.root.classList.remove('is-reshuffling');
     void this.root.offsetWidth; // restart the CSS animation once
     this.root.classList.add('is-reshuffling');
     await wait(duration + maxIndex * stagger + 40);
+    // A newer render/sync/reshuffle superseded this run: leave its state alone.
+    if (this._reshuffleRun !== runId) return;
     this.root.classList.remove('is-reshuffling');
     for (const btn of this._flat) {
       btn.style.removeProperty('--shuffle-i');
