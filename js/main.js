@@ -2,8 +2,23 @@
 //
 // Thin DOM composer around the pure engine/session modules and the ui.js
 // presentation primitives. No game rules live here: every swap is resolved by
-// session.trySwap(session, a, b) and its ordered events are fed, one at a time,
-// into BoardView animations + HUD/feedback helpers.
+// session.trySwap(session, a, b) and every direct special activation by
+// session.tryActivate(session, coord); their ordered events are fed, one at a
+// time, into BoardView animations + HUD/feedback helpers.
+//
+// INPUT / SPECIALS
+// ----------------
+// • Plain tile: tap-select then tap-adjacent swap (or swipe/drag) -> attemptSwap.
+// • Any special tile (action special, Mystery or Lucky Candy): a tap / click /
+//   keyboard activation immediately calls attemptActivate(coord, source) and
+//   does NOT select the tile. Swiping/dragging still goes through attemptSwap,
+//   so Color Bomb swaps and match-producing special swaps work as swaps.
+// • lastMove.source is 'tap'|'swipe'|'keyboard' for swaps, 'combo4'|'key' for
+//   the 4-combo helper, and the triggering input ('tap'|'keyboard') for direct
+//   activations; activation lastMove entries have a = coord and b = null.
+// • resolveMove handles session events: activate, swap, match (extended with
+//   squares/created/revealed/activated/conversions), fall, spawn, cascade-end,
+//   reshuffle, gift (friendly toast + announcer) and score.
 //
 // URL parameters (boot)
 // ---------------------
@@ -80,10 +95,12 @@
 import {
   createSession,
   trySwap,
+  tryActivate,
   ensurePlayable,
 } from './session.js';
 import { getTitleVoiceState, initTitleVoice } from './audio.js';
 import { TILES } from './tiles.js';
+import { isSpecial, specialName } from './specials.js';
 import { areAdjacent, findMatches, swapCells, validMoves } from './engine.js';
 import { normalizeSeed } from './rng.js';
 import {
@@ -447,6 +464,15 @@ async function resolveMove({ gen, events, a, b, bestBefore, lastMoveRef }) {
           break;
         }
 
+        case 'activate': {
+          // Direct special tap/click/keyboard activation: board is unchanged at
+          // this beat; sync keeps the DOM aligned before the effect resolves.
+          boardView.sync(ev.board);
+          const name = specialName(ev.kind) || 'Special candy';
+          announce(`${name} activated!`);
+          break;
+        }
+
         case 'match': {
           currentCascade = ev.cascade;
           setHud({ score: ev.score, cascade: ev.cascade });
@@ -510,6 +536,15 @@ async function resolveMove({ gen, events, a, b, bestBefore, lastMoveRef }) {
             await pending;
             if (gen !== generation) return;
           }
+          break;
+        }
+
+        case 'gift': {
+          const message =
+            ev.kind === 'lucky' ? 'A Lucky Candy appeared!' : 'A Mystery Candy appeared!';
+          showToast(message, { tone: 'combo', duration: 2400 });
+          announce(message);
+          boardView.sync(ev.board);
           break;
         }
 
@@ -601,6 +636,71 @@ function attemptSwap(a, b, source = 'tap') {
 
   // In instant mode resolveMove completes synchronously (no await yields).
   void resolveMove({ gen, events, a: copyCoord(a), b: copyCoord(b), bestBefore, lastMoveRef: moveRef });
+  return true;
+}
+
+/**
+ * Directly activate a special tile at `coord` (tap/click/keyboard). Mirrors
+ * attemptSwap's input lock, generation/abort handling and lastMove bookkeeping.
+ * Invalid/no-op activations leave the session and HUD untouched.
+ * @returns {boolean} true when an activation started
+ */
+function attemptActivate(coord, source = 'tap') {
+  if (!canInteract() || !session) return false;
+  if (!coord || !Number.isInteger(coord.row) || !Number.isInteger(coord.col)) return false;
+  if (!boardView.getTileAt(coord.row, coord.col)) return false;
+  const value = session.board[coord.row]?.[coord.col];
+  if (!isSpecial(value)) return false;
+
+  busy = true;
+  const gen = generation;
+  abortPointerGesture();
+  boardView.clearTransientStates();
+  boardView.root.setAttribute('aria-busy', 'true');
+
+  const bestBefore = session.stats.best;
+  let result;
+  try {
+    result = tryActivate(session, copyCoord(coord));
+  } catch {
+    busy = false;
+    boardView.root.setAttribute('aria-busy', 'false');
+    return false;
+  }
+  if (!result || !result.ok) {
+    busy = false;
+    boardView.root.setAttribute('aria-busy', 'false');
+    return false;
+  }
+
+  const events = result.events;
+  const cascadeEnd = events.find((ev) => ev.type === 'cascade-end');
+  const scoreEv = events.find((ev) => ev.type === 'score');
+
+  moveId += 1;
+  lastMove = {
+    id: moveId,
+    ok: true,
+    source,
+    a: copyCoord(coord),
+    b: null,
+    eventTypes: events.map((ev) => ev.type),
+    cascades: cascadeEnd ? cascadeEnd.cascades : 0,
+    gained: cascadeEnd ? cascadeEnd.gained : 0,
+    score: scoreEv ? scoreEv.total : session.stats.score,
+    moves: scoreEv ? scoreEv.moves : session.stats.moves,
+    finished: false,
+  };
+  const moveRef = lastMove;
+
+  void resolveMove({
+    gen,
+    events,
+    a: copyCoord(coord),
+    b: null,
+    bestBefore,
+    lastMoveRef: moveRef,
+  });
   return true;
 }
 
@@ -809,9 +909,17 @@ function abortPointerGesture() {
 }
 
 function handleTap(coord, source = 'tap') {
-  if (!canInteract() || !coord) return;
+  if (!canInteract() || !coord || !session) return;
   const tile = boardView.getTileAt(coord.row, coord.col);
   if (!tile || tile.classList.contains('is-empty')) return;
+
+  // Tapping ANY special tile (action special, Mystery or Lucky) activates it
+  // immediately; it is never selected. Swipes/drags still swap (attemptSwap).
+  const value = session.board[coord.row]?.[coord.col];
+  if (isSpecial(value)) {
+    attemptActivate(coord, source);
+    return;
+  }
 
   const selected = boardView.getSelection();
   if (!selected) {

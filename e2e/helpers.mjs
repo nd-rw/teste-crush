@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isSpecial, tileColor } from '../js/specials.js';
 
 export const E2E_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const SCREENSHOTS_DIR = path.join(E2E_DIR, 'screenshots');
@@ -214,9 +215,20 @@ export function pairKey(a, b) {
   return ia < ib ? `${ia}-${ib}` : `${ib}-${ia}`;
 }
 
+function isPlainCell(state, coord) {
+  const value = state.board?.[coord?.row]?.[coord?.col];
+  return Number.isInteger(value) && value >= 0 && value <= 5;
+}
+
+/**
+ * Tap-select + tap-adjacent requires BOTH endpoint tiles to be plain: tapping
+ * any special tile directly activates it instead of selecting/swapping.
+ */
 export function findLegalTapSwap(state) {
-  const move = state.legalMoves[0];
-  if (!move) throw new Error('Expected at least one legal move');
+  const move = state.legalMoves.find(
+    (m) => isPlainCell(state, m.a) && isPlainCell(state, m.b),
+  );
+  if (!move) throw new Error('Expected at least one legal plain tap-swap move');
   return { a: move.a, b: move.b };
 }
 
@@ -235,6 +247,9 @@ export function findInvalidAdjacentSwap(state) {
         const a = { row, col };
         const b = { row: row + dr, col: col + dc };
         if (b.row >= rows || b.col >= cols) continue;
+        const va = state.board?.[a.row]?.[a.col];
+        const vb = state.board?.[b.row]?.[b.col];
+        if (isSpecial(va) || isSpecial(vb)) continue;
         if (!legal.has(pairKey(a, b))) return { a, b };
       }
     }
@@ -468,4 +483,9 @@ export function assertGameFitsViewport(metrics, label = '') {
 export function screenshotPath(projectName, kind) {
   fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
   return path.join(SCREENSHOTS_DIR, `${projectName}-${kind}.png`);
+}
+
+/** Match color for an encoded board value (-1 Color Bomb, null holes/invalid). */
+export function matchColor(value) {
+  return tileColor(value);
 }

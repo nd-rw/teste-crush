@@ -16,28 +16,21 @@ import {
   readBoardDom,
   waitForAssetsReady,
   installTestAudioShim,
+  measureGameLayout,
+  assertGameFitsViewport,
 } from './helpers.mjs';
+import { findMatches, findSquares } from '../js/engine.js';
+import { specialKind, isSpecial, tileColor } from '../js/specials.js';
 
+/** Color-aware: plain tiles and colored specials match by tileColor; Color Bomb never matches. */
 function findAnyMatch(board) {
-  const rows = board.length;
-  const cols = board[0].length;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c <= cols - 3; c++) {
-      const v = board[r][c];
-      if (v !== null && v === board[r][c + 1] && v === board[r][c + 2]) return true;
-    }
-  }
-  for (let c = 0; c < cols; c++) {
-    for (let r = 0; r <= rows - 3; r++) {
-      const v = board[r][c];
-      if (v !== null && v === board[r + 1][c] && v === board[r + 2][c]) return true;
-    }
-  }
-  return false;
+  return findMatches(board).length > 0;
 }
 
 async function assertStableBoard(page, state, label = '') {
   expect(findAnyMatch(state.board), `${label} board has no pending matches`).toBe(false);
+  expect(findSquares(state.board), `${label} board has no pending 2x2 squares`).toEqual([]);
+  expect(state.board.flat().every((v) => v === null || isSpecial(v) || (Number.isInteger(v) && v >= 0 && v <= 5))).toBe(true);
   expect(state.legalMoves.length, `${label} board has at least one legal move`).toBeGreaterThan(0);
   expect(state.busy, `${label} not busy`).toBe(false);
   const domBoard = await readBoardDom(page);
@@ -630,6 +623,206 @@ test.describe('gameplay', () => {
     await expect(pug.locator('.pug-art')).toHaveAttribute('src', 'art/pug-pooping.webp');
     expect((await getState(page)).pugVisible).toBe(true);
 
+    expectClean(issues);
+  });
+
+  test('seed 47 4-match creates a visible striped special candy and tapping it activates it directly', async ({
+    page,
+  }, testInfo) => {
+    const issues = trackIssues(page);
+    const hasTouch = Boolean(testInfo.project.use.hasTouch);
+    // Seed 47: valid swap (0,1)<->(1,1) creates a horizontal run of 4 -> Striped.
+    await openGame(page, { seed: 47 });
+    const before = await getState(page);
+    const a = { row: 0, col: 1 };
+    const b = { row: 1, col: 1 };
+    expect(before.legalMoves).toContainEqual({ a, b });
+
+    const id1 = before.moveId + 1;
+    await tapTile(page, a, hasTouch);
+    await tapTile(page, b, hasTouch);
+    const afterSwap = await waitForMove(page, id1);
+    expect(afterSwap.lastMove.ok).toBe(true);
+    expect(afterSwap.lastMove.source).toBe('tap');
+    expect(afterSwap.lastMove.gained).toBeGreaterThanOrEqual(140);
+
+    // A visible special tile with an inline SVG badge must exist on the board.
+    const specials = await page.evaluate(() => {
+      return [...document.querySelectorAll('#board .tile[data-special]')].map((el) => {
+        const tileRect = el.getBoundingClientRect();
+        const badge = el.querySelector('.tile-special');
+        const badgeRect = badge ? badge.getBoundingClientRect() : null;
+        const img = el.querySelector('img');
+        const cs = badge ? getComputedStyle(badge) : null;
+        return {
+          row: Number(el.dataset.row),
+          col: Number(el.dataset.col),
+          value: Number(el.dataset.value),
+          special: el.dataset.special,
+          hasSvg: Boolean(el.querySelector('.tile-special svg')),
+          badgeVisible: Boolean(
+            badge &&
+              cs &&
+              cs.display !== 'none' &&
+              cs.visibility !== 'hidden' &&
+              badgeRect &&
+              badgeRect.width > 0 &&
+              badgeRect.height > 0,
+          ),
+          aria: el.getAttribute('aria-label') || '',
+          imgSrc: img ? img.getAttribute('src') || '' : '',
+          tileRect: { left: tileRect.left, top: tileRect.top, right: tileRect.right, bottom: tileRect.bottom, width: tileRect.width, height: tileRect.height },
+          badgeRect: badgeRect
+            ? { left: badgeRect.left, top: badgeRect.top, right: badgeRect.right, bottom: badgeRect.bottom }
+            : null,
+        };
+      });
+    });
+    expect(specials.length).toBeGreaterThanOrEqual(1);
+    const sp = specials[0];
+    expect(['stripedRow', 'stripedCol']).toContain(sp.special);
+    expect(isSpecial(sp.value)).toBe(true);
+    expect(specialKind(sp.value)).toBe(sp.special);
+    expect(afterSwap.board[sp.row][sp.col]).toBe(sp.value);
+    expect(sp.hasSvg).toBe(true);
+    expect(sp.badgeVisible).toBe(true);
+    expect(sp.imgSrc).toMatch(/^sprites\/tile-/);
+    expect(sp.aria).toMatch(/striped candy/i);
+    expect(sp.aria.toLowerCase()).toContain(sp.special === 'stripedRow' ? 'row' : 'column');
+    // Badge stays inside the tile (no overflow / no layout resize).
+    expect(sp.badgeRect.left).toBeGreaterThanOrEqual(sp.tileRect.left - 1);
+    expect(sp.badgeRect.top).toBeGreaterThanOrEqual(sp.tileRect.top - 1);
+    expect(sp.badgeRect.right).toBeLessThanOrEqual(sp.tileRect.right + 1);
+    expect(sp.badgeRect.bottom).toBeLessThanOrEqual(sp.tileRect.bottom + 1);
+    const metrics = await measureGameLayout(page);
+    assertGameFitsViewport(metrics, `${testInfo.project.name} after special creation`);
+    const box = await tileLocator(page, { row: sp.row, col: sp.col }).boundingBox();
+    expect(Math.abs(box.width - box.height)).toBeLessThanOrEqual(1.2);
+
+    // Tap the special directly: it activates immediately (no selection).
+    const id2 = afterSwap.moveId + 1;
+    await tapTile(page, { row: sp.row, col: sp.col }, hasTouch);
+    const after = await waitForMove(page, id2);
+    expect(after.lastMove.id).toBe(id2);
+    expect(after.lastMove.ok).toBe(true);
+    expect(after.lastMove.source).toBe('tap');
+    expect(after.lastMove.a).toEqual({ row: sp.row, col: sp.col });
+    expect(after.lastMove.b).toBeNull();
+    expect(after.lastMove.finished).toBe(true);
+    expect(after.lastMove.eventTypes[0]).toBe('activate');
+    expect(after.lastMove.eventTypes).toContain('match');
+    expect(after.lastMove.eventTypes).toContain('cascade-end');
+    expect(after.lastMove.eventTypes).toContain('score');
+    expect(after.lastMove.gained).toBeGreaterThan(0);
+    expect(after.stats.moves).toBe(afterSwap.stats.moves + 1);
+    expect(after.stats.score).toBe(afterSwap.stats.score + after.lastMove.gained);
+    expect(after.lastMove.score).toBe(after.stats.score);
+    expect(after.board[sp.row][sp.col]).not.toBe(sp.value);
+    await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'false');
+    await assertStableBoard(page, after, 'after special tap');
+    expectClean(issues);
+  });
+
+  test('crafted digit fixture: 5-run swap creates a Color Bomb, then dragging it clears a color', async ({
+    page,
+  }, testInfo) => {
+    const issues = trackIssues(page);
+    const hasTouch = Boolean(testInfo.project.use.hasTouch);
+    // Match-free 8x8 board; swapping (1,2)<->(2,2) completes a horizontal 5-run.
+    const fixture =
+      '01234501,00300412,23050123,34501234,45012345,50123450,01234501,12345012';
+    await openGame(page, { seed: 42, board: fixture });
+    const before = await getState(page);
+    expect(before.board).toEqual([
+      [0, 1, 2, 3, 4, 5, 0, 1],
+      [0, 0, 3, 0, 0, 4, 1, 2],
+      [2, 3, 0, 5, 0, 1, 2, 3],
+      [3, 4, 5, 0, 1, 2, 3, 4],
+      [4, 5, 0, 1, 2, 3, 4, 5],
+      [5, 0, 1, 2, 3, 4, 5, 0],
+      [0, 1, 2, 3, 4, 5, 0, 1],
+      [1, 2, 3, 4, 5, 0, 1, 2],
+    ]);
+
+    const id1 = before.moveId + 1;
+    await tapTile(page, { row: 1, col: 2 }, hasTouch);
+    await tapTile(page, { row: 2, col: 2 }, hasTouch);
+    const afterFive = await waitForMove(page, id1);
+    expect(afterFive.lastMove.ok).toBe(true);
+    expect(afterFive.lastMove.gained).toBeGreaterThanOrEqual(190);
+
+    const bombInfo = await page.evaluate(() => {
+      const el = document.querySelector('#board .tile[data-special="colorBomb"]');
+      if (!el) return null;
+      const badge = el.querySelector('.tile-special');
+      const badgeRect = badge ? badge.getBoundingClientRect() : null;
+      const tileRect = el.getBoundingClientRect();
+      const img = el.querySelector('img');
+      return {
+        row: Number(el.dataset.row),
+        col: Number(el.dataset.col),
+        value: Number(el.dataset.value),
+        special: el.dataset.special,
+        hasSvg: Boolean(el.querySelector('.tile-special svg')),
+        badgeVisible: Boolean(
+          badge &&
+            getComputedStyle(badge).display !== 'none' &&
+            badgeRect &&
+            badgeRect.width > 0 &&
+            badgeRect.height > 0,
+        ),
+        imgHasSrc: Boolean(img && img.hasAttribute('src')),
+        aria: el.getAttribute('aria-label') || '',
+        tileRect: { left: tileRect.left, top: tileRect.top, right: tileRect.right, bottom: tileRect.bottom },
+        badgeRect: badgeRect
+          ? { left: badgeRect.left, top: badgeRect.top, right: badgeRect.right, bottom: badgeRect.bottom }
+          : null,
+      };
+    });
+    expect(bombInfo, '5-run creates a Color Bomb tile').toBeTruthy();
+    expect(bombInfo.special).toBe('colorBomb');
+    expect(bombInfo.value).toBe(32);
+    expect(specialKind(bombInfo.value)).toBe('colorBomb');
+    expect(afterFive.board[bombInfo.row][bombInfo.col]).toBe(32);
+    expect(bombInfo.hasSvg).toBe(true);
+    expect(bombInfo.badgeVisible).toBe(true);
+    expect(bombInfo.imgHasSrc).toBe(false);
+    expect(bombInfo.aria).toMatch(/Color Bomb/i);
+    expect(bombInfo.badgeRect.left).toBeGreaterThanOrEqual(bombInfo.tileRect.left - 1);
+    expect(bombInfo.badgeRect.right).toBeLessThanOrEqual(bombInfo.tileRect.right + 1);
+    expect(bombInfo.badgeRect.top).toBeGreaterThanOrEqual(bombInfo.tileRect.top - 1);
+    expect(bombInfo.badgeRect.bottom).toBeLessThanOrEqual(bombInfo.tileRect.bottom + 1);
+
+    // Pick a neighbouring plain tile to swap the Color Bomb with (drag path).
+    const neighbours = [
+      { row: bombInfo.row, col: bombInfo.col + 1 },
+      { row: bombInfo.row + 1, col: bombInfo.col },
+      { row: bombInfo.row, col: bombInfo.col - 1 },
+      { row: bombInfo.row - 1, col: bombInfo.col },
+    ];
+    const neighbour = neighbours.find(
+      (n) =>
+        n.row >= 0 &&
+        n.row < 8 &&
+        n.col >= 0 &&
+        n.col < 8 &&
+        Number.isInteger(afterFive.board[n.row][n.col]) &&
+        afterFive.board[n.row][n.col] >= 0 &&
+        afterFive.board[n.row][n.col] <= 5,
+    );
+    expect(neighbour, 'Color Bomb has a plain neighbour').toBeTruthy();
+
+    const id2 = afterFive.moveId + 1;
+    await dragSwap(page, { row: bombInfo.row, col: bombInfo.col }, neighbour);
+    const after = await waitForMove(page, id2);
+    expect(after.lastMove.ok).toBe(true);
+    expect(after.lastMove.source).toBe('swipe');
+    expect(after.lastMove.eventTypes[0]).toBe('swap');
+    expect(after.lastMove.eventTypes).toContain('match');
+    expect(after.lastMove.gained).toBeGreaterThan(0);
+    expect(after.stats.moves).toBe(afterFive.stats.moves + 1);
+    expect(after.stats.score).toBe(afterFive.stats.score + after.lastMove.gained);
+    await assertStableBoard(page, after, 'after Color Bomb swap');
     expectClean(issues);
   });
 });

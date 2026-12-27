@@ -43,6 +43,7 @@
 //                                    (persists until sync/clearTransientStates)
 //   playHighFive(matchEvent, opts?)  high-five beat for match.cleared/runs:
 //                                    lean + spark + scale + pop (CSS classes);
+//                                    works with runs: [] and special values;
 //                                    call sync(matchEvent.board) afterwards
 //   animateFall(movements, opts?)    low-level: animate tiles already synced to
 //                                    their post-gravity positions
@@ -71,6 +72,22 @@
 // `.is-invalid` so invalid-swap feedback is observable without motion.
 
 import { TILES } from './tiles.js';
+import {
+  specialKind,
+  tileColor,
+  isSpecial,
+  specialName,
+  specialEffectLabel,
+  COLOR_BOMB,
+  STRIPED_ROW,
+  STRIPED_COL,
+  WRAPPED,
+  FISH,
+  COCONUT_WHEEL,
+  COLORING,
+  MYSTERY,
+  LUCKY,
+} from './specials.js';
 
 /** Animation durations (ms) shared by the JS helpers and CSS defaults. */
 export const ANIMATION_MS = Object.freeze({
@@ -92,6 +109,28 @@ export const MATCH_EFFECT_PATHS = Object.freeze([
   ...VFX_NAMES.map((name) => `art/vfx/${name}.png`),
   ...TILES.map((tile) => `art/merged/${tile.key}.png`),
 ]);
+
+// Inline SVG badges for special candies (no extra image assets, legible at 44px).
+const SPECIAL_BADGE_SVG = Object.freeze({
+  [STRIPED_ROW]:
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5.5" width="16" height="3.4" rx="1.7" fill="#4a2b2b"/><rect x="4" y="10.3" width="16" height="3.4" rx="1.7" fill="#ff8a75"/><rect x="4" y="15.1" width="16" height="3.4" rx="1.7" fill="#4a2b2b"/></svg>',
+  [STRIPED_COL]:
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5.5" y="4" width="3.4" height="16" rx="1.7" fill="#4a2b2b"/><rect x="10.3" y="4" width="3.4" height="16" rx="1.7" fill="#ff8a75"/><rect x="15.1" y="4" width="3.4" height="16" rx="1.7" fill="#4a2b2b"/></svg>',
+  [WRAPPED]:
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.7 5.5 6.1.9-4.4 4.3 1 6-5.4-2.8-5.4 2.8 1-6-4.4-4.3 6.1-.9z" fill="#ffd66b" stroke="#4a2b2b" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.1" fill="#fff7d6" stroke="#4a2b2b" stroke-width="1.2"/></svg>',
+  [FISH]:
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12.2c3.1-4.3 8.4-4.3 12.6 0-4.2 4.3-9.5 4.3-12.6 0z" fill="#7fd3ff" stroke="#2f5d7a" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.2 12.2l5.1-3.2v6.4z" fill="#7fd3ff" stroke="#2f5d7a" stroke-width="1.7" stroke-linejoin="round"/><circle cx="7.3" cy="11.3" r="1.1" fill="#2f5d7a"/></svg>',
+  [COLOR_BOMB]:
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6l2.2 6.9 6.8 2.2-6.8 2.2L12 20.8l-2.2-6.9L3 11.7l6.8-2.2z" fill="#fff" stroke="#4a2b2b" stroke-width="1.5" stroke-linejoin="round"/><path d="M18.6 3.4l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z" fill="#fff7c2"/></svg>',
+  [COCONUT_WHEEL]:
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4" fill="#fff3d6" stroke="#6e4a22" stroke-width="1.8"/><path d="M12 3.6v16.8M3.6 12h16.8M6.1 6.1l11.8 11.8M17.9 6.1L6.1 17.9" stroke="#6e4a22" stroke-width="1.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2.5" fill="#d9a35b" stroke="#6e4a22" stroke-width="1.4"/></svg>',
+  [COLORING]:
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.2c3.8 4.7 5.9 7.7 5.9 10.6a5.9 5.9 0 0 1-11.8 0c0-2.9 2.1-5.9 5.9-10.6z" fill="#fff" stroke="#4a2b2b" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.3 14.2c1.7-2.2 3.7-2.2 5.4 0" fill="none" stroke="#ff8a75" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  [MYSTERY]:
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.6 9.2a3.5 3.5 0 1 1 5.5 2.8c-1.2.8-2.1 1.5-2.1 3" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="12" cy="18.1" r="1.55" fill="#fff"/></svg>',
+  [LUCKY]:
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.8 12.6l4.5 4.2L19.2 6.9" fill="none" stroke="#7a4a12" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.6 3.2l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="#fff7c2" stroke="#7a4a12" stroke-width="0.8" stroke-linejoin="round"/></svg>',
+});
 
 let effectsPreloaded = false;
 
@@ -784,7 +823,10 @@ export function initUI() {
  * absolutely positioned inside the square `#board` root. Position is driven
  * exclusively by CSS custom properties `--row` / `--col` (transform: translate),
  * never by animating top/left. Each tile contains a `.tile-art` span with the
- * buddy's `_256.png` sprite and a `.tile-spark` overlay used by the high-five.
+ * buddy's `_256.png` sprite (plus `.tile-special` inline-SVG badge for special
+ * codes; Color Bomb uses a CSS candy ball with no sprite) and a `.tile-spark`
+ * overlay used by the high-five. Special tiles also carry
+ * `data-special="<kind>"` and an aria-label describing their effect.
  */
 export class BoardView {
   /**
@@ -1262,7 +1304,9 @@ export class BoardView {
 
     // Generated "merged victory" buddy pose hovers briefly on each cleared tile.
     cleared.forEach((cell, index) => {
-      const meta = Number.isInteger(cell.value) ? TILES[cell.value] : null;
+      const color = tileColor(cell.value);
+      const meta =
+        color !== null && color >= 0 && color < TILES.length ? TILES[color] : null;
       if (!meta) return;
       this._spawnFx(`art/merged/${meta.key}.png`, cell, {
         sizeTiles: 1.2,
@@ -1434,27 +1478,97 @@ export class BoardView {
     img.decoding = 'async';
     art.appendChild(img);
 
+    const special = document.createElement('span');
+    special.className = 'tile-special';
+    special.setAttribute('aria-hidden', 'true');
+    special.hidden = true;
+
     const spark = document.createElement('span');
     spark.className = 'tile-spark';
     spark.setAttribute('aria-hidden', 'true');
 
-    btn.append(art, spark);
+    btn.append(art, special, spark);
     this._applyValue(btn, row, col, value);
     return btn;
   }
 
   _applyValue(btn, row, col, value) {
     const img = btn.querySelector('img');
+    const badge = btn.querySelector('.tile-special');
+    const hideBadge = () => {
+      if (!badge) return;
+      badge.hidden = true;
+      if (badge.innerHTML !== '') badge.innerHTML = '';
+      delete badge.dataset.kind;
+    };
+
+    if (value === null || value === undefined) {
+      btn.classList.add('is-empty');
+      btn.dataset.value = '';
+      delete btn.dataset.special;
+      btn.style.removeProperty('--tile-color');
+      hideBadge();
+      if (img.hasAttribute('src')) img.removeAttribute('src');
+      btn.setAttribute('aria-label', `Empty cell, row ${row + 1}, column ${col + 1}`);
+      return;
+    }
+
+    const kind = specialKind(value);
+    if (kind) {
+      btn.classList.remove('is-empty');
+      btn.dataset.value = String(value);
+      btn.dataset.special = kind;
+      if (kind === COLOR_BOMB) {
+        // Color Bomb is colorless: no buddy sprite, dedicated rainbow candy-ball CSS.
+        btn.style.setProperty('--tile-color', '#c7a6f2');
+        if (img.hasAttribute('src')) img.removeAttribute('src');
+      } else {
+        const color = tileColor(value);
+        const meta = color !== null && color >= 0 && color < TILES.length ? TILES[color] : null;
+        if (meta) {
+          if (img.getAttribute('src') !== meta.sprite) img.setAttribute('src', meta.sprite);
+          btn.style.setProperty('--tile-color', meta.color);
+        }
+      }
+      if (badge) {
+        badge.hidden = false;
+        if (badge.dataset.kind !== kind) {
+          badge.innerHTML = SPECIAL_BADGE_SVG[kind] || '';
+          badge.dataset.kind = kind;
+        }
+      }
+      const effect = specialEffectLabel(kind) || specialName(kind) || 'special candy';
+      if (kind === COLOR_BOMB) {
+        btn.setAttribute('aria-label', `${effect}, row ${row + 1}, column ${col + 1}`);
+      } else {
+        const color = tileColor(value);
+        const meta = color !== null && color >= 0 && color < TILES.length ? TILES[color] : null;
+        btn.setAttribute(
+          'aria-label',
+          `${meta ? `${meta.name} buddy` : 'Buddy'}, ${effect}, row ${row + 1}, column ${col + 1}`,
+        );
+      }
+      return;
+    }
+
     const meta =
-      Number.isInteger(value) && value >= 0 && value < TILES.length ? TILES[value] : null;
+      isSpecial(value) || !Number.isInteger(value) || value < 0 || value >= TILES.length
+        ? null
+        : TILES[value];
     if (!meta) {
       btn.classList.add('is-empty');
       btn.dataset.value = '';
+      delete btn.dataset.special;
+      btn.style.removeProperty('--tile-color');
+      hideBadge();
       if (img.hasAttribute('src')) img.removeAttribute('src');
       btn.setAttribute('aria-label', `Empty cell, row ${row + 1}, column ${col + 1}`);
       return;
     }
     btn.classList.remove('is-empty');
+    delete btn.dataset.special;
+    btn.style.setProperty('--tile-color', meta.color);
+    hideBadge();
     btn.dataset.value = String(value);
     if (img.getAttribute('src') !== meta.sprite) img.setAttribute('src', meta.sprite);
     btn.setAttribute('aria-label', `${meta.name} buddy, row ${row + 1}, column ${col + 1}`);

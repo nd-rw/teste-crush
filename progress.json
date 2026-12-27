@@ -1,6 +1,6 @@
 {
   "title": "Teste Crush PoC",
-  "current": "Local build: transparent pug WebP pop-up (no checkerboard, CSS drop-shadow) + Test 4-combo trigger (not yet redeployed to GitHub Pages); 126 unit + 96 e2e green",
+  "current": "Local build: all section #1 special candies (Striped row/col, Wrapped, Color Bomb, Fish, Mystery, Lucky, Coconut Wheel, Coloring) + direct tap activation + Mystery/Lucky gift cadence + inline SVG/CSS badges (not yet redeployed to GitHub Pages); 178 unit + 108 e2e green",
   "phases": [
     {
       "id": 0,
@@ -85,6 +85,13 @@
       "owner": "DeepSeek V4.1 Flash 1214 + Kimi",
       "status": "done",
       "details": "Converted the pug animation to transparent art/pug-pooping.webp via macOS Vision foreground masks + a second poop-crop merge pass + checkerboard edge un-mixing (baked ground shadow removed, subtle CSS drop-shadow added); 640x360, 30 frames at 10fps (3.0s loop), RGBA, ~443KB; original art/pug-pooping.gif kept only as source archive (not deployed); e2e updated with transparency guard on the top-left pixel; verified in 126 unit + 96 e2e tests"
+    },
+    {
+      "id": 12,
+      "title": "Special candies, direct activation and Mystery/Lucky gifts",
+      "owner": "DeepSeek V4.1 Flash 1214 + Kimi",
+      "status": "done",
+      "details": "Implemented section #1 special candies: striped row/column, wrapped (delayed double blast), colorless Color Bomb (swap/tap/blast/bomb+bomb), fish, coconut wheel (roll + stripe conversion/detonation), coloring (recolor + cascade), mystery and lucky reveal pools; added js/specials.js encoding helpers, color-aware engine matching + 2x2 squares, deterministic creation/pivot/activation chains, tryActivate direct tap/keyboard activation, endless Mystery (moves % 5) / Lucky (moves % 12) gift cadence with safe deterministic placement, extended match/gift/activate events and scoring; BoardView renders inline SVG/CSS badges + Color Bomb candy ball with aria labels; how-to-play dialog updated; added tests/specials.test.mjs and 2 new e2e tests (108 total across 6 projects); verified in 178 unit + 108 e2e tests. Level-specific effects (blockers/jelly/orders/goals/boosters) and section-2 special+special combo table intentionally omitted."
     }
   ]
 }
