@@ -3,8 +3,11 @@
 // CONVENTIONS
 // -----------
 // • A board is a 2D array indexed as board[row][col], row 0 = top, col 0 = left.
-//   Values are tile type integers (0..TILE_TYPES-1, default 0..5); null marks
-//   an empty cell (cleared tiles before gravity refills them).
+//   Values are plain tile type integers (0..TILE_TYPES-1, default 0..5) OR
+//   encoded special tile integers from js/specials.js (8 + kindIndex*6 + color);
+//   null marks an empty cell (cleared tiles before gravity refills them).
+//   Match detection is color-aware via specials.tileColor(): colored specials
+//   match by color, Color Bomb (color -1) never matches and acts as a gap.
 // • A cell coordinate is always an object { row, col } with zero-based integers.
 //   Functions never mutate coordinates passed in.
 // • RNG injection: every function that needs randomness accepts either an RNG
@@ -22,6 +25,7 @@
 //   only read/mutate the arguments given to them.
 
 import { randomInt, shuffleArray, resolveRng } from './rng.js';
+import { tileColor, specialKind, isSpecial } from './specials.js';
 
 export const DEFAULT_ROWS = 8;
 export const DEFAULT_COLS = 8;
@@ -88,19 +92,24 @@ function valueAt(board, row, col) {
   return v === undefined ? null : v;
 }
 
-/** True when the tile at coord is part of a horizontal or vertical run of 3+. */
+/**
+ * True when the tile at coord is part of a horizontal or vertical run of 3+.
+ * Matching is color-aware: plain tiles and colored specials match by their
+ * match color; a Color Bomb (color < 0) never matches and acts as a gap.
+ */
 function hasMatchAt(board, coord) {
   const value = valueAt(board, coord.row, coord.col);
-  if (value === null) return false;
+  const color = tileColor(value);
+  if (color === null || color < 0) return false;
 
   let horizontal = 1;
-  for (let c = coord.col - 1; valueAt(board, coord.row, c) === value; c--) horizontal++;
-  for (let c = coord.col + 1; valueAt(board, coord.row, c) === value; c++) horizontal++;
+  for (let c = coord.col - 1; tileColor(valueAt(board, coord.row, c)) === color; c--) horizontal++;
+  for (let c = coord.col + 1; tileColor(valueAt(board, coord.row, c)) === color; c++) horizontal++;
   if (horizontal >= 3) return true;
 
   let vertical = 1;
-  for (let r = coord.row - 1; valueAt(board, r, coord.col) === value; r--) vertical++;
-  for (let r = coord.row + 1; valueAt(board, r, coord.col) === value; r++) vertical++;
+  for (let r = coord.row - 1; tileColor(valueAt(board, r, coord.col)) === color; r--) vertical++;
+  for (let r = coord.row + 1; tileColor(valueAt(board, r, coord.col)) === color; r++) vertical++;
   return vertical >= 3;
 }
 
@@ -191,17 +200,19 @@ export function findMatches(board) {
   const { rows, cols } = boardDims(board);
   const runs = [];
 
-  // Horizontal runs.
+  // Horizontal runs. Cells match by match color (tileColor), so a theoretic
+  // pair of same-colored specials also joins a run; Color Bomb (color -1)
+  // never matches and breaks runs.
   for (let r = 0; r < rows; r++) {
     let c = 0;
     while (c < cols) {
-      const value = board[r][c];
-      if (value === null || value === undefined) {
+      const color = tileColor(board[r][c]);
+      if (color === null || color < 0) {
         c++;
         continue;
       }
       let end = c + 1;
-      while (end < cols && board[r][end] === value) end++;
+      while (end < cols && tileColor(board[r][end]) === color) end++;
       if (end - c >= 3) {
         const cells = [];
         for (let k = c; k < end; k++) cells.push({ row: r, col: k });
@@ -215,13 +226,13 @@ export function findMatches(board) {
   for (let c = 0; c < cols; c++) {
     let r = 0;
     while (r < rows) {
-      const value = board[r][c];
-      if (value === null || value === undefined) {
+      const color = tileColor(board[r][c]);
+      if (color === null || color < 0) {
         r++;
         continue;
       }
       let end = r + 1;
-      while (end < rows && board[end][c] === value) end++;
+      while (end < rows && tileColor(board[end][c]) === color) end++;
       if (end - r >= 3) {
         const cells = [];
         for (let k = r; k < end; k++) cells.push({ row: k, col: c });
@@ -232,6 +243,44 @@ export function findMatches(board) {
   }
 
   return runs;
+}
+
+/**
+ * Find every 2×2 block of four same-color non-null tiles. Matching is
+ * color-aware (tileColor) and Color Bomb (color < 0) never forms a square.
+ * Blocks are scanned top-left row-major; each square lists its cells
+ * row-major (top-left, top-right, bottom-left, bottom-right).
+ *
+ * @param {(number|null)[][]} board
+ * @returns {{orientation: 'square', length: 4, color: number, cells: {row: number, col: number}[]}[]}
+ */
+export function findSquares(board) {
+  const { rows, cols } = boardDims(board);
+  const squares = [];
+  for (let r = 0; r + 1 < rows; r++) {
+    for (let c = 0; c + 1 < cols; c++) {
+      const color = tileColor(board[r][c]);
+      if (color === null || color < 0) continue;
+      if (
+        tileColor(board[r][c + 1]) === color &&
+        tileColor(board[r + 1][c]) === color &&
+        tileColor(board[r + 1][c + 1]) === color
+      ) {
+        squares.push({
+          orientation: 'square',
+          length: 4,
+          color,
+          cells: [
+            { row: r, col: c },
+            { row: r, col: c + 1 },
+            { row: r + 1, col: c },
+            { row: r + 1, col: c + 1 },
+          ],
+        });
+      }
+    }
+  }
+  return squares;
 }
 
 /**
@@ -286,9 +335,18 @@ export function swapCells(board, a, b) {
 }
 
 /**
- * True only when `a` and `b` are in-bounds, orthogonally adjacent, hold
- * different non-null tiles, and swapping them would put at least one of the
- * swapped tiles into a run of 3+. The board is never left modified.
+ * True when `a` and `b` are in-bounds, orthogonally adjacent, hold non-null
+ * tiles, and the swap is legal. Swapping identical tiles is rejected (no-op),
+ * except two Color Bombs (which clear the whole board).
+ *
+ * Legal when:
+ *   1. swapping would put at least one swapped tile into a color run of 3+
+ *      (match detection is color-aware via tileColor), OR
+ *   2. either tile is a Color Bomb — it can swap with any adjacent non-null
+ *      tile (including another Color Bomb).
+ *
+ * Mystery / Lucky and other non-colorBomb specials only swap via a normal
+ * color match (rule 1). The board is never left modified.
  * @param {(number|null)[][]} board
  * @param {{row: number, col: number}} a
  * @param {{row: number, col: number}} b
@@ -300,7 +358,11 @@ export function canSwap(board, a, b) {
   const va = board[a.row][a.col];
   const vb = board[b.row][b.col];
   if (va === null || va === undefined || vb === null || vb === undefined) return false;
-  if (va === vb) return false; // swapping identical tiles changes nothing
+
+  const bombA = specialKind(va) === 'colorBomb';
+  const bombB = specialKind(vb) === 'colorBomb';
+  if (va === vb && !(bombA && bombB)) return false; // swapping identical tiles changes nothing
+  if (bombA || bombB) return true;
 
   board[a.row][a.col] = vb;
   board[b.row][b.col] = va;
@@ -383,8 +445,8 @@ export function clearCells(board, cells) {
 /**
  * Collapse and refill a board in place, column by column:
  *   • non-null tiles in each column fall to the bottom preserving their
- *     top-to-bottom order;
- *   • every hole left at the top is filled with a fresh random tile
+ *     top-to-bottom order (encoded special tile codes are preserved verbatim);
+ *   • every hole left at the top is filled with a fresh random PLAIN tile
  *     (0..types-1, default TILE_TYPES = 6) drawn from the RNG.
  * Columns with no holes are left completely untouched.
  *
@@ -462,7 +524,7 @@ export function shuffleBoard(board, rngOrOptions) {
 
   const values = [];
   let hasHoles = false;
-  let maxValue = -1;
+  let maxPlain = -1;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const v = board[r][c];
@@ -470,7 +532,9 @@ export function shuffleBoard(board, rngOrOptions) {
         hasHoles = true;
       } else {
         values.push(v);
-        if (v > maxValue) maxValue = v;
+        // Special codes are not plain palette indices; ignore them here so the
+        // fallback fresh board uses the normal plain 0..types-1 palette.
+        if (!isSpecial(v) && v > maxPlain) maxPlain = v;
       }
     }
   }
@@ -482,13 +546,15 @@ export function shuffleBoard(board, rngOrOptions) {
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) board[r][c] = candidate[i++];
       }
-      if (findMatches(board).length === 0 && hasValidMove(board)) return board;
+      if (findMatches(board).length === 0 && findSquares(board).length === 0 && hasValidMove(board)) {
+        return board;
+      }
     }
   }
 
   // Fallback: fresh playable board with the same dimensions. Keep the existing
-  // max value within range in case the input used a wider palette than `types`.
-  const freshTypes = Math.max(types, maxValue + 1);
+  // max plain value within range in case the input used a wider palette than `types`.
+  const freshTypes = Math.max(types, maxPlain + 1);
   const fresh = createBoard({ rng, rows, cols, types: freshTypes });
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) board[r][c] = fresh[r][c];

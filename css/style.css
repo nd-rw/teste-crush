@@ -845,6 +845,8 @@ html[data-input="keyboard"] :focus-visible {
 }
 
 .tile-art img {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
@@ -862,6 +864,148 @@ html[data-input="keyboard"] :focus-visible {
   background: radial-gradient(circle at 50% 50%, #fff 0 20%, #ffe680 34%, #ffb86b 56%, rgba(255, 184, 107, 0) 70%);
   clip-path: polygon(50% 0%, 61% 35%, 96% 36%, 68% 58%, 79% 94%, 50% 72%, 21% 94%, 32% 58%, 4% 36%, 39% 35%);
   transform: scale(0.2) rotate(0deg);
+}
+
+/* ---------- Special candy badges (inline SVG / CSS only) ------------------ */
+.tile-special {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  pointer-events: none;
+  user-select: none;
+}
+
+.tile-special[hidden] {
+  display: none;
+}
+
+.tile-special svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Colored specials keep the buddy sprite visible; a round badge sits bottom-right. */
+.tile:not([data-special="colorBomb"]) .tile-special {
+  right: 2%;
+  bottom: 2%;
+  width: 45%;
+  height: 45%;
+  padding: 6%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #ffffff 0%, #fff7e8 68%, #ffe6cf 100%);
+  border: 1.5px solid #5a3a2e;
+  box-shadow: 0 1px 2px rgba(70, 38, 45, 0.35);
+}
+
+.tile[data-special="mystery"] .tile-special {
+  background: radial-gradient(circle at 35% 28%, #c9b2ff 0%, #8b5cf6 70%, #6d3fe0 100%);
+  border-color: #4a2b6e;
+}
+
+.tile[data-special="lucky"] .tile-special {
+  background: radial-gradient(circle at 35% 28%, #fff9cf 0%, #ffd166 70%, #f0a232 100%);
+  border-color: #7a4a12;
+}
+
+.tile[data-special="coloring"] .tile-special {
+  background: conic-gradient(
+    from 20deg,
+    #ff8a75,
+    #ffe07a,
+    #a8e6a3,
+    #a9d6f5,
+    #c7a6f2,
+    #ff9bb8,
+    #ff8a75
+  );
+  border-color: #4a2b2b;
+}
+
+.tile[data-special="fish"] .tile-special {
+  background: radial-gradient(circle at 35% 28%, #eefaff 0%, #bfe9ff 70%, #8fd3f5 100%);
+  border-color: #2f5d7a;
+}
+
+.tile[data-special="coconutWheel"] .tile-special {
+  background: radial-gradient(circle at 35% 28%, #fffaf0 0%, #f5dfb3 70%, #d9a35b 100%);
+  border-color: #6e4a22;
+}
+
+.tile[data-special="wrapped"] .tile-special {
+  background: radial-gradient(circle at 35% 28%, #fff7e6 0%, #ffd9a0 70%, #ffb86b 100%);
+  border-color: #7a4720;
+}
+
+/* Striped candies get a subtle white stripe overlay so the orientation reads at 44px. */
+.tile[data-special="stripedRow"] .tile-art::before,
+.tile[data-special="stripedCol"] .tile-art::before {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  z-index: 2;
+  border-radius: 34%;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.tile[data-special="stripedRow"] .tile-art::before {
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0 20%,
+    rgba(255, 255, 255, 0.95) 20% 34%,
+    rgba(255, 255, 255, 0) 34% 54%
+  );
+}
+
+.tile[data-special="stripedCol"] .tile-art::before {
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0 20%,
+    rgba(255, 255, 255, 0.95) 20% 34%,
+    rgba(255, 255, 255, 0) 34% 54%
+  );
+}
+
+/* Color Bomb: no buddy sprite; dedicated rainbow candy ball with highlight. */
+.tile[data-special="colorBomb"] .tile-art img {
+  display: none;
+}
+
+.tile[data-special="colorBomb"] .tile-special {
+  inset: 4%;
+  padding: 11%;
+  border-radius: 50%;
+  border: 2px solid #4a2b2b;
+  background:
+    radial-gradient(
+      circle at 31% 26%,
+      rgba(255, 255, 255, 0.98) 0 9%,
+      rgba(255, 255, 255, 0.35) 16%,
+      rgba(255, 255, 255, 0) 34%
+    ),
+    conic-gradient(
+      from 25deg,
+      #ff8a75,
+      #ffb86b,
+      #ffe66d,
+      #a8e6a3,
+      #7fd3ff,
+      #b28bff,
+      #ff9bb8,
+      #ff8a75
+    );
+  box-shadow:
+    inset 0 -8% 12% rgba(90, 45, 75, 0.18),
+    0 2px 4px rgba(70, 35, 55, 0.32);
+}
+
+.tile[data-special="colorBomb"] .tile-special svg {
+  filter: drop-shadow(0 1px 1px rgba(70, 35, 55, 0.35));
 }
 
 .tile.is-selected {
@@ -1137,6 +1281,8 @@ html[data-input="keyboard"] .tile:focus-visible {
   position: fixed;
   inset: 0;
   z-index: 55;
+  display: grid;
+  place-items: center;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1150,70 +1296,39 @@ html[data-input="keyboard"] .tile:focus-visible {
 }
 
 .pug-card {
-  position: absolute;
-  right: clamp(10px, 4vw, 40px);
-  bottom: max(84px, calc(env(safe-area-inset-bottom) + 74px));
-  width: clamp(132px, 25vmin, 210px);
-  aspect-ratio: 1;
+  width: min(40vw, 71vh, 640px);
+  aspect-ratio: 16 / 9;
 }
 
 .pug-art {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 12px 18px rgba(90, 50, 70, 0.28));
-  transform-origin: 50% 90%;
+  /* The transparent WebP has no baked ground shadow; add a subtle grounded one. */
+  filter: drop-shadow(0 10px 14px rgba(90, 45, 75, 0.28));
 }
 
-.pug-overlay.is-visible .pug-art {
-  animation:
-    fx-pug-pop 480ms cubic-bezier(0.2, 1.35, 0.4, 1) both,
-    fx-pug-bounce 480ms 480ms ease-in-out infinite;
-}
-
-.pug-bark {
-  position: absolute;
-  padding: 5px 11px;
+/* ---------- Test-only 4-combo trigger (?combo4=1) ------------------------- */
+.combo4-test {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  right: max(10px, env(safe-area-inset-right, 0px));
+  z-index: 60;
+  min-height: 44px;
+  padding: 10px 16px;
   border: 2px solid #fff;
   border-radius: 999px;
-  font-size: clamp(0.74rem, 2.3vmin, 1rem);
+  font-size: 0.86rem;
   font-weight: 900;
   line-height: 1.1;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
   color: #7a2f4f;
-  background: linear-gradient(135deg, #fff3bd 0%, #ffd1e6 100%);
-  box-shadow: 0 4px 10px rgba(120, 70, 95, 0.22);
-  opacity: 0;
+  background: linear-gradient(135deg, #ffd76a 0%, #ff9bb8 100%);
+  box-shadow: 0 4px 0 rgba(170, 85, 120, 0.28), 0 8px 18px rgba(140, 80, 110, 0.22);
+  cursor: pointer;
 }
 
-.pug-bark-1 {
-  top: 0;
-  left: -6%;
-  transform-origin: 50% 100%;
-}
-
-.pug-bark-2 {
-  top: 30%;
-  right: -2%;
-  background: linear-gradient(135deg, #dff1ff 0%, #fff3bd 100%);
-  transform-origin: 50% 0%;
-}
-
-.pug-overlay.is-visible .pug-bark-1 {
-  animation: fx-pug-bark 700ms ease-out infinite;
-}
-
-.pug-overlay.is-visible .pug-bark-2 {
-  animation: fx-pug-bark 700ms ease-out 280ms infinite;
-}
-
-@media (orientation: landscape) and (max-width: 699px) {
-  .pug-card {
-    right: clamp(8px, 2.5vw, 20px);
-    bottom: max(14px, env(safe-area-inset-bottom));
-    width: clamp(104px, 23vmin, 150px);
-  }
+.combo4-test[hidden] {
+  display: none;
 }
 
 /* ---------- Legend -------------------------------------------------------- */
@@ -1631,6 +1746,31 @@ html[data-input="keyboard"] .tile:focus-visible {
   color: var(--ink);
 }
 
+.how-specials {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.how-specials li {
+  padding: 5px 8px;
+  font-size: clamp(0.68rem, 1.85vmin, 0.78rem);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-soft);
+  background: rgba(255, 255, 255, 0.78);
+  border: 1.5px solid #ffe4ee;
+  border-radius: 11px;
+}
+
+.how-specials strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+
 .legend-grid--detail {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px 9px;
@@ -1719,6 +1859,16 @@ html[data-input="keyboard"] .tile:focus-visible {
     margin-bottom: 4px;
     font-size: 0.78rem;
   }
+  .how-specials {
+    gap: 3px;
+    margin-bottom: 6px;
+  }
+  .how-specials li {
+    padding: 3px 6px;
+    font-size: 0.66rem;
+    line-height: 1.24;
+    border-radius: 9px;
+  }
   .legend-grid--detail {
     gap: 4px 7px;
     margin-bottom: 6px;
@@ -1785,23 +1935,6 @@ html[data-input="keyboard"] .tile:focus-visible {
   0% { opacity: 0; transform: scale(0.2) rotate(0deg); }
   35% { opacity: 1; transform: scale(1.18) rotate(20deg); }
   100% { opacity: 0; transform: scale(1.65) rotate(48deg); }
-}
-
-@keyframes fx-pug-pop {
-  0% { opacity: 0; transform: translateY(26px) scale(0.5) rotate(-8deg); }
-  60% { opacity: 1; transform: translateY(-7px) scale(1.08) rotate(3deg); }
-  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
-}
-
-@keyframes fx-pug-bounce {
-  0%, 100% { transform: translateY(0) scale(1, 1); }
-  45% { transform: translateY(-8%) scale(1.04, 0.96); }
-  70% { transform: translateY(0) scale(0.98, 1.03); }
-}
-
-@keyframes fx-pug-bark {
-  0%, 100% { opacity: 0; transform: scale(0.72) rotate(-6deg); }
-  25%, 70% { opacity: 1; transform: scale(1.06) rotate(2deg); }
 }
 
 @keyframes fx-tile-reshuffle {

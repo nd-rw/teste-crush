@@ -2,8 +2,23 @@
 //
 // Thin DOM composer around the pure engine/session modules and the ui.js
 // presentation primitives. No game rules live here: every swap is resolved by
-// session.trySwap(session, a, b) and its ordered events are fed, one at a time,
-// into BoardView animations + HUD/feedback helpers.
+// session.trySwap(session, a, b) and every direct special activation by
+// session.tryActivate(session, coord); their ordered events are fed, one at a
+// time, into BoardView animations + HUD/feedback helpers.
+//
+// INPUT / SPECIALS
+// ----------------
+// • Plain tile: tap-select then tap-adjacent swap (or swipe/drag) -> attemptSwap.
+// • Any special tile (action special, Mystery or Lucky Candy): a tap / click /
+//   keyboard activation immediately calls attemptActivate(coord, source) and
+//   does NOT select the tile. Swiping/dragging still goes through attemptSwap,
+//   so Color Bomb swaps and match-producing special swaps work as swaps.
+// • lastMove.source is 'tap'|'swipe'|'keyboard' for swaps, 'combo4'|'key' for
+//   the 4-combo helper, and the triggering input ('tap'|'keyboard') for direct
+//   activations; activation lastMove entries have a = coord and b = null.
+// • resolveMove handles session events: activate, swap, match (extended with
+//   squares/created/revealed/activated/conversions), fall, spawn, cascade-end,
+//   reshuffle, gift (friendly toast + announcer) and score.
 //
 // URL parameters (boot)
 // ---------------------
@@ -16,6 +31,8 @@
 //                  prefers-reduced-motion is honored the same way.
 //   ?debug=1       installs the read-only window.__teste snapshot hook below.
 //                  Without debug=1 nothing is exposed.
+//   ?combo4=1      reveals the on-screen "Test 4-combo" button (test helper).
+//                  In-game keys 4 / P trigger the same helper without the param.
 //
 // Debug fixtures (ONLY honored with ?debug=1; ignored in normal play)
 // ------------------------------------------------------------------
@@ -78,11 +95,13 @@
 import {
   createSession,
   trySwap,
+  tryActivate,
   ensurePlayable,
 } from './session.js';
 import { getTitleVoiceState, initTitleVoice } from './audio.js';
 import { TILES } from './tiles.js';
-import { areAdjacent, findMatches, validMoves } from './engine.js';
+import { isSpecial, specialName } from './specials.js';
+import { areAdjacent, findMatches, swapCells, validMoves } from './engine.js';
 import { normalizeSeed } from './rng.js';
 import {
   ANIMATION_MS,
@@ -279,6 +298,7 @@ window.addEventListener(
 );
 
 const DEBUG = params.get('debug') === '1';
+const COMBO4_MODE = params.get('combo4') === '1';
 const seedParam = params.get('seed');
 const fixedSeed =
   seedParam !== null && seedParam.trim() !== '' ? normalizeSeed(seedParam) : null;
@@ -301,6 +321,9 @@ const resumeButton = document.getElementById('resume-button');
 const pauseRestartButton = document.getElementById('pause-restart-button');
 const pauseDialog = document.getElementById('pause-dialog');
 const howDialog = document.getElementById('how-dialog');
+const combo4Button = document.getElementById('combo4-button');
+
+if (COMBO4_MODE && combo4Button) combo4Button.hidden = false;
 
 // ----- mutable orchestration state -----------------------------------------
 /** @type {ReturnType<typeof createSession>|null} */
@@ -441,6 +464,15 @@ async function resolveMove({ gen, events, a, b, bestBefore, lastMoveRef }) {
           break;
         }
 
+        case 'activate': {
+          // Direct special tap/click/keyboard activation: board is unchanged at
+          // this beat; sync keeps the DOM aligned before the effect resolves.
+          boardView.sync(ev.board);
+          const name = specialName(ev.kind) || 'Special candy';
+          announce(`${name} activated!`);
+          break;
+        }
+
         case 'match': {
           currentCascade = ev.cascade;
           setHud({ score: ev.score, cascade: ev.cascade });
@@ -504,6 +536,15 @@ async function resolveMove({ gen, events, a, b, bestBefore, lastMoveRef }) {
             await pending;
             if (gen !== generation) return;
           }
+          break;
+        }
+
+        case 'gift': {
+          const message =
+            ev.kind === 'lucky' ? 'A Lucky Candy appeared!' : 'A Mystery Candy appeared!';
+          showToast(message, { tone: 'combo', duration: 2400 });
+          announce(message);
+          boardView.sync(ev.board);
           break;
         }
 
@@ -595,6 +636,112 @@ function attemptSwap(a, b, source = 'tap') {
 
   // In instant mode resolveMove completes synchronously (no await yields).
   void resolveMove({ gen, events, a: copyCoord(a), b: copyCoord(b), bestBefore, lastMoveRef: moveRef });
+  return true;
+}
+
+/**
+ * Directly activate a special tile at `coord` (tap/click/keyboard). Mirrors
+ * attemptSwap's input lock, generation/abort handling and lastMove bookkeeping.
+ * Invalid/no-op activations leave the session and HUD untouched.
+ * @returns {boolean} true when an activation started
+ */
+function attemptActivate(coord, source = 'tap') {
+  if (!canInteract() || !session) return false;
+  if (!coord || !Number.isInteger(coord.row) || !Number.isInteger(coord.col)) return false;
+  if (!boardView.getTileAt(coord.row, coord.col)) return false;
+  const value = session.board[coord.row]?.[coord.col];
+  if (!isSpecial(value)) return false;
+
+  busy = true;
+  const gen = generation;
+  abortPointerGesture();
+  boardView.clearTransientStates();
+  boardView.root.setAttribute('aria-busy', 'true');
+
+  const bestBefore = session.stats.best;
+  let result;
+  try {
+    result = tryActivate(session, copyCoord(coord));
+  } catch {
+    busy = false;
+    boardView.root.setAttribute('aria-busy', 'false');
+    return false;
+  }
+  if (!result || !result.ok) {
+    busy = false;
+    boardView.root.setAttribute('aria-busy', 'false');
+    return false;
+  }
+
+  const events = result.events;
+  const cascadeEnd = events.find((ev) => ev.type === 'cascade-end');
+  const scoreEv = events.find((ev) => ev.type === 'score');
+
+  moveId += 1;
+  lastMove = {
+    id: moveId,
+    ok: true,
+    source,
+    a: copyCoord(coord),
+    b: null,
+    eventTypes: events.map((ev) => ev.type),
+    cascades: cascadeEnd ? cascadeEnd.cascades : 0,
+    gained: cascadeEnd ? cascadeEnd.gained : 0,
+    score: scoreEv ? scoreEv.total : session.stats.score,
+    moves: scoreEv ? scoreEv.moves : session.stats.moves,
+    finished: false,
+  };
+  const moveRef = lastMove;
+
+  void resolveMove({
+    gen,
+    events,
+    a: copyCoord(coord),
+    b: null,
+    bestBefore,
+    lastMoveRef: moveRef,
+  });
+  return true;
+}
+
+/**
+ * Find the first legal swap that would create a run of 4 or more equal tiles.
+ * Pure probe: each candidate swaps a cloned board, never mutating `board`.
+ * @param {(number|null)[][]} board
+ * @returns {{a: {row:number,col:number}, b: {row:number,col:number}}|null}
+ */
+function findFourRunMove(board) {
+  if (!Array.isArray(board)) return null;
+  let moves;
+  try {
+    moves = validMoves(board);
+  } catch {
+    return null;
+  }
+  for (const move of moves) {
+    const clone = board.map((row) => row.slice());
+    swapCells(clone, move.a, move.b);
+    const hasFour = findMatches(clone).some(
+      (run) => (run.length ?? run.cells?.length ?? 0) >= 4,
+    );
+    if (hasFour) return { a: move.a, b: move.b };
+  }
+  return null;
+}
+
+/**
+ * Test/easy 4-combo trigger: play the first legal swap that creates a 4+ run
+ * through the real swap path (so scoring/cascades and the pug pop-up happen
+ * naturally). If the current board has no 4+ run move, preview the pug
+ * pop-up without touching the board or score.
+ * @param {string} [source] debug `lastMove.source` label ('combo4' | 'key')
+ * @returns {boolean} true when a swap started or the pug preview was shown
+ */
+function triggerComboFour(source = 'combo4') {
+  if (currentScreen() !== 'game' || !session || !canInteract()) return false;
+  const move = findFourRunMove(session.board);
+  if (move) return attemptSwap(move.a, move.b, source);
+  showPug();
   return true;
 }
 
@@ -762,9 +909,17 @@ function abortPointerGesture() {
 }
 
 function handleTap(coord, source = 'tap') {
-  if (!canInteract() || !coord) return;
+  if (!canInteract() || !coord || !session) return;
   const tile = boardView.getTileAt(coord.row, coord.col);
   if (!tile || tile.classList.contains('is-empty')) return;
+
+  // Tapping ANY special tile (action special, Mystery or Lucky) activates it
+  // immediately; it is never selected. Swipes/drags still swap (attemptSwap).
+  const value = session.board[coord.row]?.[coord.col];
+  if (isSpecial(value)) {
+    attemptActivate(coord, source);
+    return;
+  }
 
   const selected = boardView.getSelection();
   if (!selected) {
@@ -1003,6 +1158,22 @@ if (pauseDialog) {
   });
 }
 if (howDialog) howDialog.addEventListener('close', onBlockingDialogClosed);
+
+if (combo4Button) {
+  combo4Button.addEventListener('click', () => {
+    triggerComboFour('combo4');
+  });
+}
+
+// In-game test shortcut: 4 or P triggers the same helper as the test button.
+window.addEventListener('keydown', (event) => {
+  if (event.defaultPrevented || event.repeat) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (currentScreen() !== 'game') return;
+  const key = typeof event.key === 'string' ? event.key : '';
+  if (key !== '4' && key.toLowerCase() !== 'p') return;
+  if (triggerComboFour('key')) event.preventDefault();
+});
 
 // ---------------------------------------------------------------------------
 // Read-only debug hook (?debug=1 only)
