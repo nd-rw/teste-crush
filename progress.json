@@ -1,6 +1,6 @@
 {
   "title": "Teste Crush PoC",
-  "current": "Local build: all section #1 special candies (Striped row/col, Wrapped, Color Bomb, Fish, Mystery, Lucky, Coconut Wheel, Coloring) + direct tap activation + Mystery/Lucky gift cadence + inline SVG/CSS badges (not yet redeployed to GitHub Pages); 178 unit + 108 e2e green",
+  "current": "Live on GitHub Pages (gh-pages 3f5b373): all section #1 special candies (Striped row/col, Wrapped, Color Bomb, Fish, Mystery, Lucky, Coconut Wheel, Coloring) + direct tap activation + Mystery/Lucky gift cadence + transparent pug WebP + 4-combo test trigger; 178 unit + 108 e2e green",
   "phases": [
     {
       "id": 0,
@@ -92,6 +92,13 @@
       "owner": "DeepSeek V4.1 Flash 1214 + Kimi",
       "status": "done",
       "details": "Implemented section #1 special candies: striped row/column, wrapped (delayed double blast), colorless Color Bomb (swap/tap/blast/bomb+bomb), fish, coconut wheel (roll + stripe conversion/detonation), coloring (recolor + cascade), mystery and lucky reveal pools; added js/specials.js encoding helpers, color-aware engine matching + 2x2 squares, deterministic creation/pivot/activation chains, tryActivate direct tap/keyboard activation, endless Mystery (moves % 5) / Lucky (moves % 12) gift cadence with safe deterministic placement, extended match/gift/activate events and scoring; BoardView renders inline SVG/CSS badges + Color Bomb candy ball with aria labels; how-to-play dialog updated; added tests/specials.test.mjs and 2 new e2e tests (108 total across 6 projects); verified in 178 unit + 108 e2e tests. Level-specific effects (blockers/jelly/orders/goals/boosters) and section-2 special+special combo table intentionally omitted."
+    },
+    {
+      "id": 13,
+      "title": "Deploy special candies + transparent pug WebP + Test 4-combo",
+      "owner": "DeepSeek V4.1 Flash 1214 + Kimi",
+      "status": "done",
+      "details": "Pushed main 6d09fb1; deployed runtime to gh-pages commit 3f5b373 (built successfully). Live https://nd-rw.github.io/teste-crush/ verified: js/specials.js 200, art/pug-pooping.webp 200, old art/pug.svg removed, how-to-play special list present; live Playwright seed 47 + combo4 created stripedCol (140), tapping it activated (score 380, moves 2), pug WebP 640x360 loaded, zero console/page/4xx/external errors."
     }
   ]
 }

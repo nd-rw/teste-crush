@@ -12,7 +12,7 @@ Last updated: 2026-12-27. This file is the quickest way for a future agent to pi
   - `main` = full source, tests, tools, preview, audio takes and docs (this local repo's `origin`).
   - `gh-pages` = clean runtime-only deployed build served at **https://nd-rw.github.io/teste-crush/**.
   - There is also an older private backup repo `nd-rw/teste-crush-source` from the initial push; it can be deleted once no longer wanted.
-- **Current local commit:** see `git log -1` (local changes not pushed/deployed; special-candy phase is local only, not yet redeployed to GitHub Pages).
+- **Current local commit:** `6d09fb1` "feat: special candies, direct activation and Mystery/Lucky gifts" (source `main` pushed); deployed runtime on `gh-pages` is `3f5b373` "Deploy special candies + transparent pug WebP + 4-combo trigger" (build succeeded, live verified — see §10).
 - **Latest tests:** **178 unit tests** (`node --test "tests/*.test.mjs"`) and **108 Playwright e2e tests** (18 tests × 6 viewport projects) are green.
 
 ## 2. User preferences / working rules
@@ -21,7 +21,7 @@ Last updated: 2026-12-27. This file is the quickest way for a future agent to pi
 - **DeepSeek V4.1 Flash 1214** (`opencode-go/deepseek-v4.1-flash`) is the agreed **implementation lead/subagent**; lead agent coordinates, verifies, and reviews. Agent configs: `.opencode/agents/lead.md`, `.opencode/agents/worker.md`, `opencode.jsonc`.
 - **Existing sprites and logo are approved and should not be refactored or regenerated.** New art should be additive. `AGENTS.md` has the art rules (base refs, cast, chroma green, approval before image generation).
 - Do not add scope beyond what is asked; the user prefers shipping, testing, and deploying cleanly.
-- The user asked for a **match-4+ pug pop-up** feature and the clean **“teste crush!” Cartesia Helpful Woman** title voice. Both are live on GitHub Pages. Locally, the pug pop-up uses the user-supplied animation converted to a transparent animated WebP, `art/pug-pooping.webp` (640×360, 30 frames, 10fps = 3.0s loop, ~443KB, RGBA alpha, ground shadow replaced by CSS `drop-shadow`) centered at ~40vw; the original `art/pug-pooping.gif` stays in the repo only as the source archive (not referenced at runtime / not deployed). The earlier hand-coded SVG + WOOF bubbles were removed (pending redeploy).
+- The user asked for a **match-4+ pug pop-up** feature and the clean **“teste crush!” Cartesia Helpful Woman** title voice. Both are live on GitHub Pages. The pug pop-up uses the user-supplied animation converted to a transparent animated WebP, `art/pug-pooping.webp` (640×360, 30 frames, 10fps = 3.0s loop, ~443KB, RGBA alpha, ground shadow replaced by CSS `drop-shadow`) centered at ~40vw; the original `art/pug-pooping.gif` stays in the repo only as the source archive (not referenced at runtime / not deployed). The earlier hand-coded SVG + WOOF bubbles were removed. All section-#1 special candies (Striped row/col, Wrapped, Color Bomb, Fish, Mystery, Lucky, Coconut Wheel, Coloring) + direct tap activation + Mystery/Lucky gift cadence are live as of `gh-pages` `3f5b373`.
 - **Bloodshot / WSL side quest:** The user wants to install Bloodshot by Anomaly (OpenCode team). See §10; the installed binary does not run on Ubuntu 22.04 and WSL upgrade/Bloodshot setup is pending.
 
 ## 3. Commands
@@ -184,9 +184,9 @@ Additive batch generated with **Nano Banana 3 High** (`opencode/gemini-nano-bana
 
 - Vercel was **not** installed/authenticated in WSL; GitHub CLI `gh` is authenticated as `nd-rw` (token scopes include repo, `admin:public_key`; HTTPS push worked).
 - Created public repo **https://github.com/nd-rw/teste-crush**. Initially it held only the runtime build on `main`; it now holds the full source on `main` and the deployed build on **`gh-pages`**. **GitHub Pages source = `gh-pages` branch root**, still live at **https://nd-rw.github.io/teste-crush/**.
-- Last deployed commit on `gh-pages` (before the pug asset swaps): `ddee3f8` "Add match-4 pug pop-up, title voice, and faster loading" (built; live page at that time had `pug-overlay`, old `/art/pug.svg`, `/audio/title-voice.mp3` 200/0.757551s; Playwright seed 47 verified the old SVG pug, score 140, no errors). Redeploy with the recipe below when wanted — it now copies the transparent `art/pug-pooping.webp` (not the original `art/pug-pooping.gif` or the old `art/pug.svg`). New local commit not yet deployed at time of writing.
-- Local `origin` is `git@github.com:nd-rw/teste-crush.git`; local `main` tracks `origin/main`.
-- **Push source changes:** normal `git add ... && git commit ... && git push origin main`.
+- Last deployed commit on `gh-pages`: `3f5b373` "Deploy special candies + transparent pug WebP + 4-combo trigger" (built; live page has `js/specials.js` 200, `art/pug-pooping.webp` 200, old `art/pug.svg` removed, how-to-play special list; live Playwright check on `?seed=47&combo4=1&debug=1` verified seed-47 4-match creates `stripedCol` (score 140), tapping it activates (score 380 / moves 2), pug WebP 640×360 loads, zero console/page/4xx/external errors). Previous `gh-pages` commit was `ddee3f8` (old SVG pug build). Redeploy with the recipe below whenever main changes.
+- Local `origin` is `https://github.com/nd-rw/teste-crush` (CONTEXT historically noted ssh; HTTPS is fine). If `git push` cannot prompt for credentials, use `git -c credential.helper='!gh auth git-credential' push origin main` (same for `gh-pages` inside `dist`). `gh` is authenticated as `nd-rw` with `repo` scope.
+- **Push source changes:** normal `git add ... && git commit ... && git push origin main` (see credential helper note above). Never `git add -A` blindly — untracked `preview/bloodshot*` artifacts may be present and should stay untouched.
 - **To redeploy after changes (when `npm test` is green):**
   ```bash
   cd /home/andrew/dev/teste-crush
