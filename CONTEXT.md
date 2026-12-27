@@ -1,0 +1,212 @@
+# Teste Crush — Agent Handoff / Context
+
+Last updated: 2026-12-27. This file is the quickest way for a future agent to pick up the project without re-reading the whole conversation.
+
+## 1. What this is
+
+- **Game:** *Teste Crush!* — a G-rated, endless, touch-first match-3 web game starring six pastel egg buddies.
+- **Stack:** plain HTML, CSS, and JavaScript ES modules in the browser. **No build step and no runtime dependencies.** Node 20 is used only for tests; Python stdlib serves local files.
+- **Tone:** cute biology-class cartoon, never crude/sexual. Six buddies, same egg shape, one small accessory each.
+- **Live build:** **https://nd-rw.github.io/teste-crush/**
+- **Deploy-only GitHub repo:** **https://github.com/nd-rw/teste-crush** (contains only the clean `dist` output; separate from this working repo, which has no remote).
+- **Current local commit:** `2689698 feat: match-4 pug pop-up, title voice, LAN server and faster loads` (verify with `git log -1`).
+- **Latest tests:** **126 unit tests** (`node --test tests/`) and **90 Playwright e2e tests** (15 tests × 6 viewport projects) are green.
+
+## 2. User preferences / working rules
+
+- The user tracks macro progress in `progress.html` / `progress.json` (auto-refreshing dashboard; not part of the deployed game).
+- **DeepSeek V4.1 Flash 1214** (`opencode-go/deepseek-v4.1-flash`) is the agreed **implementation lead/subagent**; lead agent coordinates, verifies, and reviews. Agent configs: `.opencode/agents/lead.md`, `.opencode/agents/worker.md`, `opencode.jsonc`.
+- **Existing sprites and logo are approved and should not be refactored or regenerated.** New art should be additive. `AGENTS.md` has the art rules (base refs, cast, chroma green, approval before image generation).
+- Do not add scope beyond what is asked; the user prefers shipping, testing, and deploying cleanly.
+- The user asked for a **match-4+ pug pop-up** feature and the clean **“teste crush!” Cartesia Helpful Woman** title voice. Both are live.
+- **Bloodshot / WSL side quest:** The user wants to install Bloodshot by Anomaly (OpenCode team). See §10; the installed binary does not run on Ubuntu 22.04 and WSL upgrade/Bloodshot setup is pending.
+
+## 3. Commands
+
+```bash
+# from /home/andrew/dev/teste-crush
+npm install                  # devDependency: @playwright/test only
+npm run start                # python3 tools/serve.py --bind 0.0.0.0 --port 4173
+npm run test:unit            # 126 node:test checks
+npm run test:e2e             # 90 Playwright checks × 6 viewport projects (≈2 min)
+npm test                     # unit + e2e
+npx playwright install webkit chromium              # fresh machine
+sudo npx playwright install-deps webkit chromium    # fresh Linux machine
+```
+
+- **Local game:** `http://127.0.0.1:4173/`
+- **Local preview gallery:** `http://127.0.0.1:4173/preview/index.html`
+- **Art gallery (old):** `http://127.0.0.1:4173/art.html`
+- **Voice auditions:** `http://127.0.0.1:4173/audio/takes/index.html`
+
+### E2E host workaround (important)
+
+- `tools/run-e2e.mjs` invokes Playwright from the repo root with `e2e/playwright.config.mjs`.
+- On this WSL host WebKit is missing system libraries. `/tmp/opencode/pw-deps/root` contains locally extracted libs; `tools/run-e2e.mjs` auto-adds `LD_LIBRARY_PATH` and `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1` if that directory exists. **It may disappear after a reboot** — recreate via `npx playwright install-deps webkit chromium` with sudo if available, or re-extract fallback packages.
+- `e2e/playwright.config.mjs` runs WebKit projects with `headless: false` because headless WebKit fails EGL on this host; Chromium `desktop-smoke` stays headless. `isMobile: false` is intentional so live viewport resize reflows in Linux WebKit; `hasTouch` remains true. Do not change without retesting live resize.
+- **Linux WebKit audio crash:** GStreamer lacks `autoaudiosink`; real audio loading/playback crashes WebKit. `e2e/helpers.mjs` `installTestAudioShim()` replaces `window.Audio` with a DOM-span event shim in WebKit tests only. Chromium desktop-smoke still uses real `HTMLAudioElement`. `beforeEach` in all three specs installs it.
+
+## 4. Game behavior
+
+- 8×8 board, 6 buddy types (`0..5`), seeded RNG (`mulberry32`), endless: no move limit, no win condition.
+- Tap a tile then an adjacent tile, or drag/swipe to swap. Only swaps creating a 3+ run are legal; invalid swaps bounce back and consume nothing.
+- **Scoring:** 30 per unique cleared cell at cascade 1; 3-run = 90; 4-run = 140; 5-run = 190; each extra tile adds 30 base + 20 run bonus; cascade multiplier ×N. Intersections de-dupe base cells but preserve per-run bonuses.
+- Matches clear → gravity → refill → cascades. Dead boards auto-reshuffle with message.
+- Best score persisted in `localStorage` under `teste-crush.best`; malformed/throwing storage tolerated.
+- Controls: Pause, Restart, How to play; How dialog shows six-buddy legend; pause/restart invalidate stale async move resolution via a generation token.
+- **Animations:** DOM tiles positioned by CSS `--row`/`--col` transforms; WAAPI/CSS only for swap/revert/high-five/fall/spawn/reshuffle; no continuous rAF. Durations: swap 150ms, revert 240ms, highFive 420ms, fall 230ms, spawn 260ms, reshuffle 420ms.
+- **Generated VFX/merged poses:** `playHighFive()` spawns generated VFX stickers and merged buddy overlays in `#fx-layer` inside `.board-frame`; hidden in `motion=off`.
+- **Match 4+ pug:** if any `match` event run has `length >= 4`, `showPug()` displays `#pug-overlay` (inline SVG pug + two “WOOF!” bubbles) for **3200ms**, then auto-hides. It does not block input. Restart hides it. `showPug`/`hidePug`/`isPugVisible` live in `js/ui.js`; overlay markup is in `index.html`; art is `art/pug.svg` (hand-coded SVG). Deterministic e2e fixture: **seed 47**, swap `(0,1) ↔ (1,1)` creates a horizontal run of 4 (score 140).
+- **Title voice:** `audio/title-voice.mp3` is 0.757s, mono 44.1kHz MP3, Cartesia `sonic-3` voice `helpful woman`, plain text `teste crush!`, no dragged-out word, leading/trailing silence trimmed + loudness normalized with FFmpeg. Played once per page load on the first pointer/keyboard gesture while on the title screen, created lazily in `js/audio.js` (`new Audio()` only on gesture) to avoid slowing page load / crashing WebKit tests. Title footnote and How-to-play note say AI-generated voice. Title screen has no other sound; pug is visual-only (no bark audio yet).
+
+## 5. URL / debug contract
+
+- `?seed=42` — deterministic RNG seed (restarts reuse fixed seed).
+- `?motion=off` — instant mode (also obeys `prefers-reduced-motion`).
+- `?debug=1` — installs frozen read-only `window.__teste` with `getState()` / `snapshot()` and getters: `screen, seed, configuredSeed, fixture, board, stats, legalMoves, cascade, busy, paused, dialogOpen, generation, moveId, eventSeq, lastEvent, lastMove, assetsReady, voice, pugVisible`.
+- Debug fixtures (only with `debug=1`): `?fixture=dead` starts from a dead board (auto-reshuffles), `?board=00112233,...` eight comma/semicolon/slash rows of 8 digits, must be match-free. No debug hook without `debug=1`.
+- Session event contract is documented in `js/session.js`: valid swap → `swap`, per cascade `match` → `fall` → `spawn`, then `cascade-end`, optional `reshuffle`, `score`. Invalid → single `revert`.
+
+## 6. Architecture / files
+
+```text
+index.html              game UI (title, board, HUD, dialogs, pug overlay, audio elements)
+css/style.css           all layout, tokens, responsive rules, keyframes
+js/rng.js               mulberry32 + random helpers
+js/engine.js            pure board logic (createBoard/findMatches/matchedCells/areAdjacent/
+                        swapCells/canSwap/validMoves/hasValidMove/clearCells/applyGravity/
+                        shuffleBoard/scoreRuns)
+js/session.js           pure endless session (createSession/trySwap/ensurePlayable/loadBest/saveBest)
+js/tiles.js             six TILES metadata + sprite paths
+js/ui.js                DOM chrome/HUD/dialogs/toasts/BoardView animations/effects + pug API
+js/audio.js             lazy title voice playback (first gesture); getTitleVoiceState
+js/main.js              boot, preload, input (Pointer Events + keyboard), event sequencing,
+                        pause/restart race handling, debug hook window.__teste
+tests/                  node:test unit suites (engine/session/tiles/helpers)
+e2e/                    Playwright specs/helpers/config; e2e/screenshots/ is gitignored
+tools/serve.py          LAN-friendly threaded HTTP/1.1 keep-alive static server
+tools/run-e2e.mjs       root Playwright launcher + local WSL library/env fallback
+tools/key_green.py      original chroma key helper
+tools/slice_sheet.py    chroma-key + grid-slice + auto-trim/normalize sheet processor (ffmpeg+stdlib)
+art/                    generated + optimized runtime images; see §8
+audio/title-voice.mp3   final title voice; audio/takes/ has audition takes + index.html
+preview/                captured screenshot/video gallery + capture.mjs/record.mjs scripts
+PLAN.md / README.md / AGENTS.md / progress.json / progress.html
+```
+
+### Important constants/ids
+
+- Screens: `#title-screen`, `#game-screen`; board `#board` (64 `button.tile[data-row][data-col][data-value]`), effects `#fx-layer`.
+- HUD: `#score`, `#best-score`, `#cascade` (formatted `×N`), `#moves`, `#buddy-legend`.
+- Actions/dialogs: `#play-button`, `#how-to-play-button`, `#how-button`, `#pause-button`, `#restart-button`, `#pause-dialog`, `#resume-button`, `#pause-restart-button`, `#how-dialog`, `#how-close-button`.
+- Pug: `#pug-overlay` / `.is-visible` / `aria-hidden`; `.pug-art`; `.pug-bark` ×2.
+- Voice: dynamic `#title-voice` only after first title gesture (`js/audio.js`); play event: `teste:voiceplay`.
+- HUD icons use generated files `art/icons/{score,best,cascade,moves,pause,restart,help}.png`; `sparkle.png`/`shuffle.png` exist unused.
+
+## 7. Responsive layout
+
+Targets (all e2e-tested): 393×852 iPhone 15 Pro portrait, 466×678 Duo folded portrait, 678×466 Duo folded landscape, 890×626 Duo unfolded landscape (two-pane hero with side panel/legend), 626×890 Duo unfolded portrait, 1280×800 desktop smoke.
+
+- Portrait: compact brand + 4 HUD cards + board + 3 actions; legend/side hero hidden.
+- Compact landscape ≤699px: board left + right rail (2×2 HUD, actions).
+- Hero landscape ≥700px: board left + right side panel (side hero, 2×2 HUD, buddy legend, actions).
+- `html`/`body` no scroll; `100dvh`/`dvw`, `env(safe-area-inset-*)`; tiles ≥44 CSS px at all target viewports; board square; container queries size board.
+- Combo banner gets a reserved top gutter in compact landscape (`padding-top: 36px`) so it doesn’t overlap row 0.
+- Focus ring is gated on `html[data-input="keyboard"]`; first input sets pointer vs keyboard modality in `main.js`.
+- Title portrait uses `art/title-bg-portrait.jpg` full-bleed with live existing logo (`art/logo.webp`) + six live sprites; landscape uses `art/title-art.jpg` key art (lazy).
+- Font stack is local system rounded fonts only; no external requests/CDNs/webfonts.
+
+## 8. Art pipeline / generated assets
+
+`AGENTS.md` is authoritative for art generation. Existing v2 sprites/logo in `sprites/` and `refs/` are untouched.
+
+Additive batch generated with **Nano Banana 3 High** (`opencode/gemini-nano-banana-3#high`, OpenCode Console credits, ~$0.30 total, with user approval):
+- 4 opaque 2K backgrounds, compressed with ffmpeg q2 to small JPGs:
+  - `art/bg-landscape.jpg` (2720×1530 source, ~340KB)
+  - `art/bg-portrait.jpg` (1530×2720 source, ~261KB)
+  - `art/title-bg-portrait.jpg` (1530×2720 source, ~315KB)
+  - `art/side-panel.jpg` (2720×1530 source, ~588KB)
+- Chroma-green sheets (JPEG sources) + keyed slices:
+  - `art/sheets/hud-icons.jpg` → `art/icons/{score,best,cascade,moves,pause,restart,help,sparkle,shuffle}.png` (128px; buddies holding icons)
+  - `art/sheets/vfx.jpg` → `art/vfx/{burst,sparkle,hearts,bubbles,swirl,puff,confetti,stars,zap,ring,twinkles,rainbow}.png` (128px)
+  - `art/sheets/merged-poses.jpg` → `art/merged/{coral,pink,yellow,green,blue,purple}.png` (256px, pose-mode bottom aligned)
+- `art/sheets/*-keyed.png` are intermediate keyed sheets.
+- `tools/slice_sheet.py` was written for keying/slicing (stronger multi-pass despill radius 4 than `key_green.py`, `--drop-small` removes detached sparkle dust for merged poses). `ffmpeg` is required; no Pillow/numpy installed.
+- `art/logo.webp` — 720px-wide WebP optimized from `refs/logo-reference.png` (1.1MB → ~64KB).
+- `art/title-art.jpg` — ffmpeg q2 optimized 1344×756 from `title/teste-crush-title-v2.jpg` (773KB → ~256KB).
+- `art/pug.svg` — hand-coded cute fawn pug inline/external SVG for match-4+ popup (no AI generation).
+- `preview/` gallery holds captured title/gameplay screenshots for all six viewports and two WebM videos (`preview/capture.mjs`, `preview/record.mjs`); regenerate with `node preview/capture.mjs` and `node preview/record.mjs both`. Note the preview scripts are untracked? No — `preview/` is committed; they use Chromium with mobile emulation and `?seed=42&motion=off&debug=1` (stills) or motion-on for videos. `preview/screenshots/play-*.png` currently show score 1530/moves 3 from a deterministic 3-move sequence.
+
+## 9. Audio / OpenCode TTS notes
+
+- `OPENAI_API_KEY` is **not** configured. `~/.local/share/opencode/auth.json` has `opencode-go` whose key is expired for Console inference. However there is an active **`opencode` OAuth device credential** accessible via `opencode auth export` (array; find `integrationID === 'opencode'` and `value.access`). **Never print/commit the token.**
+- OpenCode Console speech endpoint: `POST https://opencode.ai/inference/openai/v1/audio/speech` with `Authorization: Bearer <token>`, fields `model, input, voice, response_format` (+ optional speed/instructions). Catalog models include `grok-voice-tts-1.0`, `sonic-3`, `kokoro-82m`, `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `voxtral-tts-3`. Model list at `GET https://opencode.ai/inference/v1/models`.
+- Audition takes in `audio/takes/` (raw originals) and `audio/takes/short/` (FFmpeg shortened, normalized); `audio/takes/index.html` is the local audition gallery. TTS spent fractions of a cent across takes/transcriptions.
+- **Final chosen take:** user explicitly picked Cartesia `sonic-3`, voice `helpful woman`, plain input `teste crush!` (no stretched word, no added silence). Raw: `audio/takes/sonic-helpful-clean-raw.mp3`; processed: `audio/takes/sonic-helpful-clean.mp3` and `audio/title-voice.mp3` (0.757551s, 12.6KB). Processing used ffmpeg `loudnorm=I=-16:TP=-1.5:LRA=7` + tri/cap silence only; no stretched TTS text.
+- Shortened other takes for audition were made by `silenceremove` + reverse-trim + loudnorm (bash/ffmpeg, not the voice model).
+- TTS song/voice disclosure: user-visible note on title footnote/dialog says AI title voice.
+- Pug **does not** currently have bark audio; if adding, reuse lazy-audio/gesture approach and remember WebKit test shim.
+
+## 10. Deployment & server / environment
+
+### Game local server
+
+- `npm run start` → `python3 tools/serve.py --bind 0.0.0.0 --port 4173`.
+- Earlier `python3 -m http.server` was slow/stalling for phones (HTTP/1.0, backlog 5); replaced with `tools/serve.py` (ThreadingHTTPServer, `HTTP/1.1`, keep-alive, queue 128, no-cache headers, logs every path except `/progress.json`).
+- **WSL2 NAT gotcha:** This workspace is WSL2. `hostname -I` returns e.g. `192.168.241.206`, which is the **WSL NAT IP**, not reachable by phones on Wi-Fi. Windows host Wi-Fi was `192.168.1.207`, WSL gateway `192.168.240.1`. Windows host logs at `192.168.240.1` hitting `192.168.241.206:4173` were the Windows host/user, **not** the phone. Phone never reached WSL.
+- We ran Windows Administrator PowerShell commands to add:
+  - `netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=4173 connectaddress=<WSL IP> connectport=4173`
+  - `New-NetFirewallRule -DisplayName "Teste Crush 4173" -Direction Inbound -Protocol TCP -LocalPort 4173 -Action Allow -Profile Any`
+  - Windows IP may change; WSL IP changes on WSL restart; portproxy needs re-running with new WSL IP. Phone still did not reach it reliably; **use GitHub Pages instead** for sharing.
+- User has NordLynx VPN on Windows; could block LAN inbound; AP isolation/guest Wi-Fi also possible.
+
+### GitHub Pages deploy (live now)
+
+- Vercel was **not** installed/authenticated in WSL; GitHub CLI `gh` is authenticated as `nd-rw` (token scopes include repo, `admin:public_key`; HTTPS push worked).
+- Created public repo **https://github.com/nd-rw/teste-crush** containing only runtime files; Pages source = `main` branch root; live at **https://nd-rw.github.io/teste-crush/**.
+- Local `dist/` is gitignored and was used as clean deploy folder. **The separate dist repo was force-pushed** after rebuild (`git push --force-with-lease origin main`); its current commit is `ddee3f8` "Add match-4 pug pop-up, title voice, and faster loading". GitHub Pages build confirmed `status: "built"`, live page contains `pug-overlay`, `/art/pug.svg` 200, `/audio/title-voice.mp3` 200 and duration 0.757551s. Live Playwright check with seed 47 verified pug overlay visible, WOOF text, pug img complete, score 140, zero console errors/404s.
+- To redeploy after changes (when `npm test` is green):
+  ```bash
+  cd /home/andrew/dev/teste-crush
+  rm -rf dist && git clone --depth 1 https://github.com/nd-rw/teste-crush.git dist
+  mkdir -p dist/css dist/js dist/audio dist/sprites dist/art/icons dist/art/vfx dist/art/merged
+  cp index.html dist/index.html
+  cp css/style.css dist/css/style.css
+  cp js/*.js dist/js/
+  cp audio/title-voice.mp3 dist/audio/
+  cp sprites/tile-0-0_256.png sprites/tile-0-1_256.png sprites/tile-0-2_256.png \
+     sprites/tile-1-0_256.png sprites/tile-1-1_256.png sprites/tile-1-2_256.png dist/sprites/
+  cp art/logo.webp art/title-art.jpg art/bg-landscape.jpg art/bg-portrait.jpg \
+     art/title-bg-portrait.jpg art/side-panel.jpg art/pug.svg dist/art/
+  cp art/icons/*.png dist/art/icons/
+  cp art/vfx/*.png dist/art/vfx/
+  cp art/merged/*.png dist/art/merged/
+  # add any new runtime files explicitly! Do NOT copy refs/, preview/, audio/takes/, tools/, tests, e2e, AGENTS, PLAN, progress.
+  cd dist && git add -A && git commit -m "Update game" && git push origin main
+  ```
+  Wait for Pages build (can poll `https://nd-rw.github.io/teste-crush/` for new string or `gh api repos/nd-rw/teste-crush/pages/builds/latest`). Existing cache can show old page briefly; wait for new asset/string.
+- `.gitignore` includes `node_modules/`, `dist/`, `playwright-report/`, `e2e/test-results/`, `e2e/screenshots/`, `.env`, `.env.local`. `e2e/screenshots/` is intentionally generated locally, not committed. `preview/` and `audio/takes/` are committed in the main repo but **not** deployed to Pages.
+- Local main repo has **no remote**. Git commits are local; GitHub Pages repo is separate.
+
+### WSL / Bloodshot side quest (pending)
+
+- WSL distro: **Ubuntu 22.04.5 LTS**, glibc **2.35**, FFmpeg **4.4.2**. Windows host `AndrewDesktop`; `gh` auth `nd-rw`; Docker Desktop binary exists at `/mnt/c/Program Files/Docker/Docker/resources/bin/docker` (not tested/running for this).
+- **Bloodshot 0.1.1** (Anomaly/OpenCode team code-first film studio) was installed with the signed official installer to `/home/andrew/.local/bin/bloodshot` (receipt `~/.local/share/bloodshot/install.json`), but it **fails to run** on this WSL:
+  - binary requires glibc 2.38+ (host has 2.35), FFmpeg 8 shared libs `libavcodec.so.62`, `libavformat.so.62`, `libswscale.so.9`, `libavutil.so.60`, `libGLU.so.1`, `libexif.so.12`.
+  - `bloodshot --version` errors with missing `libGLU.so.1` / glibc version mismatches. Standalone releases support macOS arm64 + Linux x64 (newer distros); Windows standalone not available.
+- User asked how to upgrade WSL to 24.04 and started `sudo do-release-upgrade` (initial output showed NO_PUBKEY warnings from third-party repos `github-cli.list`, `google-chrome.list`; these are non-fatal). As of last check `/etc/os-release` still says Ubuntu 22.04.5; user was unsure about prompts (e.g. closing apps/tabs) and may still be mid-upgrade or have aborted. **Check `ps aux | grep -E 'do-release-upgrade|apt|dpkg'` and `/etc/os-release` before assuming.**
+  - Note Ubuntu 24.04 has glibc 2.39 (satisfies Bloodshot), but ships FFmpeg 6, so Bloodshot will still need FFmpeg 8 libs built/installed or use a newer container/distro (or Docker route). Key files in `/etc/apt/sources.list.d/` had Chrome repo without `signed-by` and stale keys; NO_PUBKEY warnings are unrelated to Ubuntu repos and do not block the upgrade.
+  - Relevant gh auth/config and WSL portproxy/firewall changes live on the Windows host, not in this repo.
+- If the user returns to Bloodshot, verify WSL version/glibc/FFmpeg first; do not claim Bloodshot works until `bloodshot --version` succeeds. Candidate next routes: finish WSL 24.04 upgrade (or install 24.04/26.04 alongside), install `libglu1-mesa libexif12` + FFmpeg 8 shared libs, or run through a newer Linux container with Docker.
+
+## 11. Known limitations / future polish (not blocking)
+
+From a prior fresh review (some already fixed: focus ring, combo overlap, timings, lazy audio):
+- Short landscape (e.g. rotated iPhone 852×393, height ≤440) uses hero landscape layout and can clip the side panel/actions; a height-based compact fallback was proposed but not implemented. Main targets are portrait/folded/unfolded listed in PLAN.
+- Best score can reset across Restart if storage writes fail (in-memory best not carried into new session when `setItem` throws).
+- Fallback `<dialog>` path without native `showModal` does not dispatch a `close` event and could leave pause state stuck on old browsers.
+- Invalid-swap `.is-invalid` highlight persists until next selection/sync (no auto-timeout in motion-on).
+- Test suite runs e2e mostly with `motion=off`; one live pug test uses timers. Only Chromium `desktop-smoke` exercises real audio; WebKit tests use audio shim due host GStreamer missing.
+- `progress.json` phase 7 originally said OpenAI TTS; actual final used OpenCode Console speech (Cartesia) and is now updated to done; dashboard labels remain stale only if not refreshed.
+- If extending art: always show prompts and get approval before calling image model per `AGENTS.md`. Do not replace existing sprites/logo. If adding runtime images to deployment, remember to copy them into `dist` manually (no build script currently).
+- If adding a new test that loads all images, ignore hidden lazy images (`img.loading === 'lazy' && img.offsetParent === null`) — the portrait title intentionally does not fetch landscape key art.

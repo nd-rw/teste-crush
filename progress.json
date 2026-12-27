@@ -1,6 +1,6 @@
 {
   "title": "Teste Crush PoC",
-  "current": "Art-upgraded build is live — ready for your playtest before Phase 7 title voice",
+  "current": "Game is live on GitHub Pages with title voice and match-4 pug pop-up; 126 unit + 90 e2e green",
   "phases": [
     {
       "id": 0,
@@ -53,17 +53,24 @@
     },
     {
       "id": 7,
-      "title": "Your playtest approval, then title voice",
-      "owner": "You → OpenAI TTS + Kimi",
-      "status": "waiting",
-      "details": "Blocked until you approve the polished running game. Then 3–5 OpenAI TTS takes of ‘Testeeeee… CRUSH!’, pick the best and process with FFmpeg"
+      "title": "Title voice",
+      "owner": "You + OpenCode Console TTS",
+      "status": "done",
+      "details": "Cartesia Sonic 3 Helpful Woman clean 'teste crush!' clip (0.76s), trimmed/normalized with FFmpeg; lazy-played on first title gesture; AI disclosure shown"
     },
     {
       "id": 8,
       "title": "Nano Banana 3 visual upgrade batch",
       "owner": "DeepSeek V4.1 Flash 1214 + Kimi",
       "status": "done",
-      "details": "7 additive images: portrait title backdrop, game backgrounds, side-panel lab art, HUD/action badges, VFX stickers and merged celebration poses; preview refreshed and 126 unit + 84 e2e green"
+      "details": "7 additive images: portrait title backdrop, game backgrounds, side-panel lab art, HUD/action badges, VFX stickers and merged celebration poses; preview refreshed"
+    },
+    {
+      "id": 9,
+      "title": "Match-4 pug pop-up",
+      "owner": "DeepSeek V4.1 Flash 1214 + Kimi",
+      "status": "done",
+      "details": "Animated inline SVG pug with WOOF! bubbles for 3.2s on any 4+ run; verified in 126 unit + 90 e2e tests and deployed to GitHub Pages"
     }
   ]
 }
