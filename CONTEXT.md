@@ -8,7 +8,10 @@ Last updated: 2026-12-27. This file is the quickest way for a future agent to pi
 - **Stack:** plain HTML, CSS, and JavaScript ES modules in the browser. **No build step and no runtime dependencies.** Node 20 is used only for tests; Python stdlib serves local files.
 - **Tone:** cute biology-class cartoon, never crude/sexual. Six buddies, same egg shape, one small accessory each.
 - **Live build:** **https://nd-rw.github.io/teste-crush/**
-- **Deploy-only GitHub repo:** **https://github.com/nd-rw/teste-crush** (contains only the clean `dist` output; separate from this working repo, which has no remote).
+- **GitHub repo (full source + deploy):** **https://github.com/nd-rw/teste-crush**
+  - `main` = full source, tests, tools, preview, audio takes and docs (this local repo's `origin`).
+  - `gh-pages` = clean runtime-only deployed build served at **https://nd-rw.github.io/teste-crush/**.
+  - There is also an older private backup repo `nd-rw/teste-crush-source` from the initial push; it can be deleted once no longer wanted.
 - **Current local commit:** `2689698 feat: match-4 pug pop-up, title voice, LAN server and faster loads` (verify with `git log -1`).
 - **Latest tests:** **126 unit tests** (`node --test tests/`) and **90 Playwright e2e tests** (15 tests × 6 viewport projects) are green.
 
@@ -163,12 +166,14 @@ Additive batch generated with **Nano Banana 3 High** (`opencode/gemini-nano-bana
 ### GitHub Pages deploy (live now)
 
 - Vercel was **not** installed/authenticated in WSL; GitHub CLI `gh` is authenticated as `nd-rw` (token scopes include repo, `admin:public_key`; HTTPS push worked).
-- Created public repo **https://github.com/nd-rw/teste-crush** containing only runtime files; Pages source = `main` branch root; live at **https://nd-rw.github.io/teste-crush/**.
-- Local `dist/` is gitignored and was used as clean deploy folder. **The separate dist repo was force-pushed** after rebuild (`git push --force-with-lease origin main`); its current commit is `ddee3f8` "Add match-4 pug pop-up, title voice, and faster loading". GitHub Pages build confirmed `status: "built"`, live page contains `pug-overlay`, `/art/pug.svg` 200, `/audio/title-voice.mp3` 200 and duration 0.757551s. Live Playwright check with seed 47 verified pug overlay visible, WOOF text, pug img complete, score 140, zero console errors/404s.
-- To redeploy after changes (when `npm test` is green):
+- Created public repo **https://github.com/nd-rw/teste-crush**. Initially it held only the runtime build on `main`; it now holds the full source on `main` and the deployed build on **`gh-pages`**. **GitHub Pages source = `gh-pages` branch root**, still live at **https://nd-rw.github.io/teste-crush/**.
+- Current deployed commit on `gh-pages`: `ddee3f8` "Add match-4 pug pop-up, title voice, and faster loading" (built, live page contains `pug-overlay`, `/art/pug.svg` 200, `/audio/title-voice.mp3` 200/0.757551s; live Playwright seed 47 verified pug visible, WOOF text, pug img complete, score 140, no errors).
+- Local `origin` is `git@github.com:nd-rw/teste-crush.git`; local `main` tracks `origin/main`.
+- **Push source changes:** normal `git add ... && git commit ... && git push origin main`.
+- **To redeploy after changes (when `npm test` is green):**
   ```bash
   cd /home/andrew/dev/teste-crush
-  rm -rf dist && git clone --depth 1 https://github.com/nd-rw/teste-crush.git dist
+  rm -rf dist && git clone --depth 1 -b gh-pages https://github.com/nd-rw/teste-crush.git dist
   mkdir -p dist/css dist/js dist/audio dist/sprites dist/art/icons dist/art/vfx dist/art/merged
   cp index.html dist/index.html
   cp css/style.css dist/css/style.css
@@ -181,12 +186,11 @@ Additive batch generated with **Nano Banana 3 High** (`opencode/gemini-nano-bana
   cp art/icons/*.png dist/art/icons/
   cp art/vfx/*.png dist/art/vfx/
   cp art/merged/*.png dist/art/merged/
-  # add any new runtime files explicitly! Do NOT copy refs/, preview/, audio/takes/, tools/, tests, e2e, AGENTS, PLAN, progress.
-  cd dist && git add -A && git commit -m "Update game" && git push origin main
+  # add any new runtime files explicitly! Do NOT copy refs/, preview/, audio/takes/, tools/, tests, e2e, AGENTS, PLAN, CONTEXT, progress.
+  cd dist && git add -A && git commit -m "Update game" && git push origin gh-pages
   ```
-  Wait for Pages build (can poll `https://nd-rw.github.io/teste-crush/` for new string or `gh api repos/nd-rw/teste-crush/pages/builds/latest`). Existing cache can show old page briefly; wait for new asset/string.
-- `.gitignore` includes `node_modules/`, `dist/`, `playwright-report/`, `e2e/test-results/`, `e2e/screenshots/`, `.env`, `.env.local`. `e2e/screenshots/` is intentionally generated locally, not committed. `preview/` and `audio/takes/` are committed in the main repo but **not** deployed to Pages.
-- Local main repo has **no remote**. Git commits are local; GitHub Pages repo is separate.
+  Wait for Pages build (poll `https://nd-rw.github.io/teste-crush/` for a new string or `gh api repos/nd-rw/teste-crush/pages/builds/latest`). Existing cache can briefly show the old page.
+- `.gitignore` includes `node_modules/`, `dist/`, `playwright-report/`, `e2e/test-results/`, `e2e/screenshots/`, `.env`, `.env.local`. `e2e/screenshots/` is intentionally generated locally, not committed. `preview/` and `audio/takes/` are committed in `main` but **not** deployed to Pages.
 
 ### WSL / Bloodshot side quest (pending)
 
@@ -197,6 +201,7 @@ Additive batch generated with **Nano Banana 3 High** (`opencode/gemini-nano-bana
 - User asked how to upgrade WSL to 24.04 and started `sudo do-release-upgrade` (initial output showed NO_PUBKEY warnings from third-party repos `github-cli.list`, `google-chrome.list`; these are non-fatal). As of last check `/etc/os-release` still says Ubuntu 22.04.5; user was unsure about prompts (e.g. closing apps/tabs) and may still be mid-upgrade or have aborted. **Check `ps aux | grep -E 'do-release-upgrade|apt|dpkg'` and `/etc/os-release` before assuming.**
   - Note Ubuntu 24.04 has glibc 2.39 (satisfies Bloodshot), but ships FFmpeg 6, so Bloodshot will still need FFmpeg 8 libs built/installed or use a newer container/distro (or Docker route). Key files in `/etc/apt/sources.list.d/` had Chrome repo without `signed-by` and stale keys; NO_PUBKEY warnings are unrelated to Ubuntu repos and do not block the upgrade.
   - Relevant gh auth/config and WSL portproxy/firewall changes live on the Windows host, not in this repo.
+  - `tools/check-ubuntu-upgrade.sh` (committed) is a read-only progress checker. It showed the attempted `do-release-upgrade` crashed in `DistUpgradeQuirks._test_and_fail_on_tpm_fde` because `snap list` failed/timed out (snapd not working in WSL). Possible fix: enable systemd in `/etc/wsl.conf` (`[boot]\nsystemd=true`), `wsl --shutdown`, verify `snap list`, then rerun upgrade. Fresh Ubuntu 24.04+ WSL distro is another option; source is now backed up on GitHub `main` so a fresh distro can `git clone https://github.com/nd-rw/teste-crush.git` and `npm install`.
 - If the user returns to Bloodshot, verify WSL version/glibc/FFmpeg first; do not claim Bloodshot works until `bloodshot --version` succeeds. Candidate next routes: finish WSL 24.04 upgrade (or install 24.04/26.04 alongside), install `libglu1-mesa libexif12` + FFmpeg 8 shared libs, or run through a newer Linux container with Docker.
 
 ## 11. Known limitations / future polish (not blocking)
