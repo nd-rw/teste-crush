@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" data-screen="title">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffe6f1">
+  <meta name="description" content="Teste Crush! — an endless, feel-good match-3 playroom starring six cute egg buddies.">
+  <title>Teste Crush! — Endless match-3 high-fives</title>
+
+  <!-- Inline data-URI favicon so browsers never request a missing /favicon.ico -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='35' r='23' fill='%23ff8a75' stroke='%234a2b2b' stroke-width='4'/%3E%3Cpath d='M40 13c5-2 8 0 8 4' fill='none' stroke='%234a2b2b' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='32' r='5' fill='%23fff'/%3E%3Ccircle cx='40' cy='32' r='5' fill='%23fff'/%3E%3Ccircle cx='25' cy='33' r='2.4' fill='%234a2b2b'/%3E%3Ccircle cx='41' cy='33' r='2.4' fill='%234a2b2b'/%3E%3Cpath d='M26 43c4 4 8 4 12 0' fill='none' stroke='%234a2b2b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Preload the local art used immediately (no external fonts, CDNs or runtime deps) -->
+  <link rel="preload" as="image" href="art/logo.webp" type="image/webp">
+  <link rel="preload" as="image" href="sprites/tile-0-0_256.png">
+  <link rel="preload" as="image" href="sprites/tile-0-1_256.png">
+  <link rel="preload" as="image" href="sprites/tile-0-2_256.png">
+  <link rel="preload" as="image" href="sprites/tile-1-0_256.png">
+  <link rel="preload" as="image" href="sprites/tile-1-1_256.png">
+  <link rel="preload" as="image" href="sprites/tile-1-2_256.png">
+</head>
+<body>
+  <!-- ======================================================================
+       TITLE SCREEN
+       ====================================================================== -->
+  <section id="title-screen" class="screen title-screen is-active" data-screen="title" aria-labelledby="title-heading">
+    <div class="title-visual">
+      <img id="title-art" class="title-art" src="art/title-art.jpg" width="1344" height="756" alt="Teste Crush! — six cheerful egg buddies in a pastel candy science playroom" decoding="async" loading="lazy">
+    </div>
+    <div class="title-scrim" aria-hidden="true"></div>
+
+    <div class="title-content">
+      <div class="title-hero" aria-hidden="true">
+        <img class="title-hero-logo" src="art/logo.webp" width="720" height="450" alt="" decoding="async">
+        <div class="title-hero-buddies" data-brand-buddies></div>
+      </div>
+      <div class="title-copy">
+        <p class="title-eyebrow">Candy-science match-3 playroom</p>
+        <h1 id="title-heading" class="title-heading"><span>teste</span> <span>crush!</span></h1>
+        <div class="title-buddies" data-brand-buddies aria-hidden="true"></div>
+        <p class="title-tagline">Match three buddies, throw a high-five, and ride the cascades — forever.</p>
+        <ul class="title-chips" aria-label="Game highlights">
+          <li>Endless play</li>
+          <li>Chain cascades</li>
+          <li>Six egg buddies</li>
+        </ul>
+        <div class="title-actions">
+          <button id="play-button" class="btn btn-primary btn-play" type="button" data-autofocus>
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z" fill="currentColor"/></svg>
+            <span>Play</span>
+          </button>
+          <button id="how-to-play-button" class="btn btn-secondary btn-how" type="button" data-open-dialog="how-dialog">How to play</button>
+        </div>
+        <p class="title-footnote">Best score is saved on this device · AI title voice</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       GAME SCREEN
+       Portrait:        compact brand + HUD + square board + actions (legend hidden)
+       Compact land.:   678x466 — square board left, tight HUD/actions rail right
+       Hero landscape:  >=700px wide landscape — board left, side panel right
+       ====================================================================== -->
+  <section id="game-screen" class="screen game-screen" data-screen="game" aria-label="Teste Crush game" hidden>
+    <svg class="bg-doodles" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M58 116c22-34 58-14 46 16-10 26-46 38-62 12-14-22 10-44 34-30 26 16 34 48 44 78" stroke="#ffb3cf" stroke-width="6" opacity=".7"/>
+        <path d="M742 86c18-26 46-10 36 12-8 20-36 30-50 10-10-16 8-34 28-24 20 12 26 38 34 60" stroke="#a9d6f5" stroke-width="6" opacity=".65"/>
+        <path d="M120 500c10-22 34-30 52-16 16 12 12 38-10 46-24 8-48-10-42-30Z" fill="#ffe07a" opacity=".35" stroke="none"/>
+        <path d="M690 470c8-18 30-24 44-12 14 10 10 32-8 38-20 6-40-8-36-26Z" fill="#c7a6f2" opacity=".3" stroke="none"/>
+        <circle cx="96" cy="256" r="18" stroke="#a9d6f5" stroke-width="4" opacity=".75"/>
+        <circle cx="116" cy="222" r="7" stroke="#a9d6f5" stroke-width="3" opacity=".6"/>
+        <circle cx="716" cy="248" r="15" stroke="#ff9bb8" stroke-width="4" opacity=".7"/>
+        <circle cx="700" cy="214" r="6" stroke="#ff9bb8" stroke-width="3" opacity=".55"/>
+        <g fill="#ffd76a" opacity=".8">
+          <path d="M188 68l5 13 13 5-13 5-5 13-5-13-13-5 13-5Z"/>
+          <path d="M626 382l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/>
+        </g>
+        <g fill="#ff9bb8" opacity=".55">
+          <path d="M356 548c-10-9-20-16-20-27 0-7 5-12 12-12 5 0 8 3 10 6 2-3 5-6 10-6 7 0 12 5 12 12 0 11-10 18-20 27Z" transform="translate(-8 -2) scale(.8)"/>
+          <path d="M622 52c-10-9-20-16-20-27 0-7 5-12 12-12 5 0 8 3 10 6 2-3 5-6 10-6 7 0 12 5 12 12 0 11-10 18-20 27Z" transform="translate(120 6) scale(.7)"/>
+        </g>
+      </g>
+    </svg>
+
+    <div class="game-shell">
+      <main class="board-stage" aria-label="Board area">
+        <div class="board-frame">
+          <div id="board" class="board" role="group" aria-label="Game board" aria-describedby="board-help"></div>
+          <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+        </div>
+        <p class="board-tip" aria-hidden="true">Tap a buddy, then a neighbour · Match 3+ to high-five!</p>
+        <div id="combo" class="combo-banner" aria-hidden="true">High five!</div>
+        <p id="board-help" class="sr-only">Tap one buddy, then tap a neighbour to swap them. Match three or more buddies in a row or column to clear them.</p>
+      </main>
+
+      <aside class="game-side" aria-label="Game panel">
+        <div class="game-brand">
+          <span class="brand-wordmark" aria-hidden="true">teste <b>crush!</b></span>
+          <span class="brand-buddies" data-brand-buddies role="img" aria-label="Six buddies: Coral, Strawberry, Butter, Sprout, Sky and Lavender"></span>
+        </div>
+
+        <div class="side-hero" aria-hidden="true">
+          <img class="side-hero-art" src="art/side-panel.jpg" width="2720" height="1530" alt="" decoding="async">
+        </div>
+
+        <div class="hud" role="group" aria-label="Scoreboard">
+          <div class="hud-card hud-score">
+            <img class="hud-icon" src="art/icons/score.png" width="128" height="128" alt="" aria-hidden="true">
+            <span class="hud-label">Score</span>
+            <strong id="score" class="hud-value">0</strong>
+          </div>
+          <div class="hud-card hud-best">
+            <img class="hud-icon" src="art/icons/best.png" width="128" height="128" alt="" aria-hidden="true">
+            <span class="hud-label">Best</span>
+            <strong id="best-score" class="hud-value">0</strong>
+          </div>
+          <div class="hud-card hud-cascade">
+            <img class="hud-icon" src="art/icons/cascade.png" width="128" height="128" alt="" aria-hidden="true">
+            <span class="hud-label">Cascade</span>
+            <strong id="cascade" class="hud-value">×1</strong>
+          </div>
+          <div class="hud-card hud-moves">
+            <img class="hud-icon" src="art/icons/moves.png" width="128" height="128" alt="" aria-hidden="true">
+            <span class="hud-label">Moves</span>
+            <strong id="moves" class="hud-value">0</strong>
+          </div>
+        </div>
+
+        <section id="buddy-legend" class="side-legend" aria-labelledby="legend-title">
+          <h2 id="legend-title" class="side-title">Meet the buddies</h2>
+          <div class="legend-grid" data-legend="compact"></div>
+        </section>
+
+        <div class="game-actions">
+          <button id="pause-button" class="btn btn-soft" type="button"><img class="btn-inline-icon" src="art/icons/pause.png" width="128" height="128" alt="" aria-hidden="true"><span>Pause</span></button>
+          <button id="restart-button" class="btn btn-soft" type="button"><img class="btn-inline-icon" src="art/icons/restart.png" width="128" height="128" alt="" aria-hidden="true"><span>Restart</span></button>
+          <button id="how-button" class="btn btn-soft" type="button" data-open-dialog="how-dialog"><img class="btn-inline-icon" src="art/icons/help.png" width="128" height="128" alt="" aria-hidden="true"><span>How to play</span></button>
+        </div>
+      </aside>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true"></div>
+    <div id="pug-overlay" class="pug-overlay" aria-hidden="true">
+      <div class="pug-card" role="img" aria-label="A cute pug popping up and barking woof woof">
+        <img class="pug-art" src="art/pug.svg" width="260" height="260" alt="" aria-hidden="true" draggable="false">
+        <span class="pug-bark pug-bark-1" aria-hidden="true">WOOF!</span>
+        <span class="pug-bark pug-bark-2" aria-hidden="true">WOOF!</span>
+      </div>
+    </div>
+    <p id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+  </section>
+
+  <!-- ======================================================================
+       DIALOGS (top layer)
+       ====================================================================== -->
+  <dialog id="pause-dialog" class="dialog" aria-labelledby="pause-title">
+    <div class="dialog-card dialog-card--compact">
+      <div class="dialog-badge" aria-hidden="true">
+        <svg viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="22" fill="#ffe6f1" stroke="#ffb3cf" stroke-width="3"/><rect x="17" y="14" width="5" height="20" rx="2.5" fill="#e5487f"/><rect x="26" y="14" width="5" height="20" rx="2.5" fill="#e5487f"/></svg>
+      </div>
+      <h2 id="pause-title" class="dialog-title">Paused</h2>
+      <p class="dialog-text">Take a breather — your buddies will wait right here.</p>
+      <div class="dialog-actions dialog-actions--stack">
+        <button id="resume-button" class="btn btn-primary btn-block" type="button" data-close-dialog data-autofocus>Keep playing</button>
+        <button id="pause-restart-button" class="btn btn-secondary btn-block" type="button" data-close-dialog>Restart game</button>
+        <button id="pause-how-button" class="btn btn-ghost btn-block" type="button" data-open-dialog="how-dialog">How to play</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="how-dialog" class="dialog dialog--how" aria-labelledby="how-title">
+    <button class="dialog-x" type="button" data-close-dialog aria-label="Close how to play">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+    </button>
+    <div class="dialog-card">
+      <p class="dialog-eyebrow">How to play</p>
+      <h2 id="how-title" class="dialog-title">High-five your way to a bigger score</h2>
+      <ol class="how-steps">
+        <li><strong>Tap &amp; swap.</strong> Tap a buddy, then tap a neighbour — or swipe one onto the other.</li>
+        <li><strong>Match 3+.</strong> Line up three or more identical buddies. They lean in for a high-five and pop!</li>
+        <li><strong>Ride the cascades.</strong> New buddies drop from the top. Each chain step multiplies your score: ×2, ×3, and beyond.</li>
+        <li><strong>Never stuck.</strong> No moves left? The buddies reshuffle themselves automatically. Keep going — it is endless!</li>
+      </ol>
+      <h3 class="how-subtitle">Meet the six buddies</h3>
+      <div class="legend-grid legend-grid--detail" data-legend="detail"></div>
+      <p class="dialog-note">Best score is saved on this device. There is no move limit — just high-fives. Title voice is AI-generated.</p>
+      <button id="how-close-button" class="btn btn-primary btn-block" type="button" data-close-dialog>Got it!</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
