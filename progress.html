@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teste Crush — build progress</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #17172d; color: #f8f6ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(20px, 5vw, 48px); }
+    main { width: min(880px, 100%); margin: auto; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+    h1 { margin: 0 0 6px; font-size: clamp(25px, 5vw, 38px); }
+    p { margin: 0; color: #b9b6d4; }
+    .live { flex: none; padding: 7px 11px; border-radius: 999px; background: #243c36; color: #8ff0bd; font-size: 13px; }
+    .live::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: currentColor; }
+    #summary { padding: 18px 20px; margin-bottom: 16px; border: 1px solid #3c3858; border-radius: 16px; background: #22213c; }
+    #summary strong { display: block; margin-bottom: 5px; color: #ffd77a; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+    #count { margin-top: 12px; font-size: 13px; }
+    ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    li { display: grid; grid-template-columns: 42px 1fr auto; gap: 14px; align-items: start; padding: 17px; border: 1px solid #34324e; border-radius: 14px; background: #201f36; }
+    .number { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #302e4a; color: #c6c1e5; font-weight: 750; }
+    h2 { margin: 0 0 5px; font-size: 16px; }
+    .details { font-size: 13px; line-height: 1.45; }
+    .owner { display: block; margin-top: 7px; color: #8f8aaa; font-size: 12px; }
+    .status { padding: 5px 9px; border-radius: 999px; font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+    [data-status="done"] { border-color: #315844; }
+    [data-status="done"] .number, [data-status="done"] .status { background: #244b39; color: #91edbb; }
+    [data-status="in_progress"] { border-color: #806539; }
+    [data-status="in_progress"] .number, [data-status="in_progress"] .status { background: #544326; color: #ffda84; }
+    [data-status="pending"] .status { background: #302e47; color: #aaa5c4; }
+    footer { margin-top: 18px; font-size: 12px; color: #7f7a9b; }
+    .error { color: #ff9f9f; }
+    @media (max-width: 560px) { li { grid-template-columns: 36px 1fr; } .status { grid-column: 2; justify-self: start; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><h1>Teste Crush build</h1><p>Macro progress for the endless match-3 PoC</p></div>
+      <span class="live">Auto-refreshing</span>
+    </header>
+    <section id="summary" aria-live="polite">
+      <strong>Current focus</strong>
+      <span id="current">Loading progress…</span>
+      <p id="count"></p>
+    </section>
+    <ol id="phases"></ol>
+    <footer id="updated">Updates every 2 seconds from <code>progress.json</code>.</footer>
+  </main>
+  <script>
+    const labels = { pending: "To do", in_progress: "In progress", done: "Done" };
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+
+    async function refresh() {
+      try {
+        const response = await fetch(`progress.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        document.getElementById("current").textContent = data.current;
+        const done = data.phases.filter((phase) => phase.status === "done").length;
+        document.getElementById("count").textContent = `${done} of ${data.phases.length} phases complete`;
+        document.getElementById("phases").innerHTML = data.phases.map((phase) => `
+          <li data-status="${escapeHtml(phase.status)}">
+            <span class="number">${phase.status === "done" ? "✓" : escapeHtml(phase.id)}</span>
+            <div>
+              <h2>${escapeHtml(phase.title)}</h2>
+              <p class="details">${escapeHtml(phase.details)}</p>
+              <span class="owner">${escapeHtml(phase.owner)}</span>
+            </div>
+            <span class="status">${escapeHtml(labels[phase.status] || phase.status)}</span>
+          </li>`).join("");
+        document.getElementById("updated").textContent = `Last checked ${new Date().toLocaleTimeString()} · refreshes every 2 seconds`;
+        document.getElementById("updated").classList.remove("error");
+      } catch (error) {
+        const updated = document.getElementById("updated");
+        updated.textContent = `Could not refresh progress: ${error.message}. Serve this folder over HTTP and keep this page open.`;
+        updated.classList.add("error");
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>

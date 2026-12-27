@@ -1,0 +1,17 @@
+{
+  "name": "teste-crush",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An endless, touch-first match-3 game starring six egg buddies.",
+  "scripts": {
+    "start": "python3 -m http.server 4173 --bind 127.0.0.1",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test tests/",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install webkit chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0"
+  }
+}

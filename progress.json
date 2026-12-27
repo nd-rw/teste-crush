@@ -1,0 +1,55 @@
+{
+  "title": "Teste Crush PoC",
+  "current": "Setting up the project and building the match-3 engine",
+  "phases": [
+    {
+      "id": 0,
+      "title": "Repo setup and test scaffolding",
+      "owner": "Kimi",
+      "status": "in_progress",
+      "details": "Agent roles, test scripts, gallery move, Playwright config, progress dashboard"
+    },
+    {
+      "id": 1,
+      "title": "Seeded RNG and match-3 engine",
+      "owner": "DeepSeek V4.1 Flash 1214",
+      "status": "in_progress",
+      "details": "TDD board creation, matching, swaps, gravity, refill, shuffling and scoring"
+    },
+    {
+      "id": 2,
+      "title": "Endless session and tile metadata",
+      "owner": "DeepSeek V4.1 Flash 1214",
+      "status": "pending",
+      "details": "Cascades, scoring events, best-score persistence and dead-board reshuffling"
+    },
+    {
+      "id": 3,
+      "title": "Game UI and responsive layouts",
+      "owner": "DeepSeek V4.1 Flash 1214",
+      "status": "pending",
+      "details": "Title screen, board, HUD, overlays and all target viewport layouts"
+    },
+    {
+      "id": 4,
+      "title": "Input and animation orchestration",
+      "owner": "DeepSeek V4.1 Flash 1214",
+      "status": "pending",
+      "details": "Tap/drag swaps, transform animations, high-five beat and reduced motion"
+    },
+    {
+      "id": 5,
+      "title": "Playwright gameplay and layout tests",
+      "owner": "DeepSeek V4.1 Flash 1214",
+      "status": "pending",
+      "details": "Six viewport projects, gameplay assertions and screenshots"
+    },
+    {
+      "id": 6,
+      "title": "Polish, review and run instructions",
+      "owner": "Kimi + reviewer",
+      "status": "pending",
+      "details": "Animation feel, performance, Safari quirks, responsive audit and README"
+    }
+  ]
+}
