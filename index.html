@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Teste Crush — v2 game art</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 28px 32px 40px; background: #1b1b33; color: #f2f2ff;
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 22px; color: #a8a8c8; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; max-width: 980px; }
+  .card { background: #26264a; border-radius: 14px; padding: 14px 14px 10px; text-align: center; }
+  .checker { border-radius: 10px; padding: 10px;
+    background-image: linear-gradient(45deg, #3a3a5e 25%, transparent 25%, transparent 75%, #3a3a5e 75%),
+                      linear-gradient(45deg, #3a3a5e 25%, transparent 25%, transparent 75%, #3a3a5e 75%);
+    background-size: 22px 22px; background-position: 0 0, 11px 11px; background-color: #2e2e50; }
+  .card img { width: 100%; max-width: 256px; display: block; margin: 0 auto; }
+  .name { margin-top: 10px; font-weight: 600; }
+  .file { color: #9a9ac0; font-size: 12px; font-family: ui-monospace, monospace; }
+  h2 { font-size: 15px; margin: 30px 0 10px; color: #c9c9e6; }
+  .sheet { max-width: 980px; border-radius: 12px; display: block; width: 100%; }
+  .links a { color: #9fd0ff; }
+  .refs { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; max-width: 980px; }
+  .refs figure { margin: 0; background: #26264a; border-radius: 12px; padding: 10px; text-align: center; }
+  .refs img { max-height: 220px; display: block; border-radius: 8px; }
+  .refs figcaption { font-size: 12px; color: #9a9ac0; margin-top: 6px; font-family: ui-monospace, monospace; }
+</style>
+</head>
+<body>
+  <h1>Teste Crush — v2 egg buddies</h1>
+  <p class="sub">Friendly biology-cartoon style · v2 is the base reference for all future art (v1 gummies removed) · generated with gemini-nano-banana-3#high (1K)</p>
+
+  <h2 style="margin-top:0">Title screen — “teste crush!”</h2>
+  <a href="title/teste-crush-title-v2.jpg"><img class="sheet" src="title/teste-crush-title-v2.jpg" alt="Teste Crush title screen with the six egg buddies and candy logo"></a>
+  <p class="links"><a href="title/teste-crush-title-v2.jpg">title/teste-crush-title-v2.jpg (16:9)</a></p>
+
+  <h2>Match → high-five strip</h2>
+  <a href="match/testes-highfive-v2.jpg"><img class="sheet" src="match/testes-highfive-v2.jpg" alt="Four-frame strip: two blue buddies meet, high-five, and merge"></a>
+  <p class="links"><a href="match/testes-highfive-v2.jpg">match/testes-highfive-v2.jpg (16:9)</a></p>
+
+  <h2>Sprites (transparent cutouts)</h2>
+  <div class="grid">
+    <div class="card"><div class="checker"><img src="sprites/tile-0-0_256.png" alt="Coral red, thumbs-up, sweatband"></div><div class="name">Coral red — joyful · sweatband</div><div class="file">sprites/tile-0-0.png · _256.png</div></div>
+    <div class="card"><div class="checker"><img src="sprites/tile-0-1_256.png" alt="Strawberry pink, sleepy, nightcap"></div><div class="name">Strawberry pink — sleepy · nightcap</div><div class="file">sprites/tile-0-1.png · _256.png</div></div>
+    <div class="card"><div class="checker"><img src="sprites/tile-0-2_256.png" alt="Butter yellow, winking, bow tie"></div><div class="name">Butter yellow — winking · bow tie</div><div class="file">sprites/tile-0-2.png · _256.png</div></div>
+    <div class="card"><div class="checker"><img src="sprites/tile-1-0_256.png" alt="Pastel green, surprised, leaf sprout"></div><div class="name">Pastel green — surprised · sprout</div><div class="file">sprites/tile-1-0.png · _256.png</div></div>
+    <div class="card"><div class="checker"><img src="sprites/tile-1-1_256.png" alt="Powder blue, shy, round glasses"></div><div class="name">Powder blue — shy · glasses</div><div class="file">sprites/tile-1-1.png · _256.png</div></div>
+    <div class="card"><div class="checker"><img src="sprites/tile-1-2_256.png" alt="Lavender purple, excited, party hat"></div><div class="name">Lavender purple — excited · party hat</div><div class="file">sprites/tile-1-2.png · _256.png</div></div>
+  </div>
+  <p class="links">
+    <a href="sprites/sheet-transparent.png">sprites/sheet-transparent.png</a> ·
+    <a href="sprites/preview-on-dark.png">sprites/preview-on-dark.png</a>
+  </p>
+
+  <h2>Base references for future generations</h2>
+  <div class="refs">
+    <figure><a href="refs/base-reference-v2.jpg"><img src="refs/base-reference-v2.jpg" alt="v2 sprite sheet base reference"></a><figcaption>refs/base-reference-v2.jpg</figcaption></figure>
+    <figure><a href="refs/style-ref-character.png"><img src="refs/style-ref-character.png" alt="style reference character"></a><figcaption>refs/style-ref-character.png</figcaption></figure>
+    <figure><a href="refs/logo-reference.png"><img src="refs/logo-reference.png" alt="teste crush logo reference"></a><figcaption>refs/logo-reference.png</figcaption></figure>
+  </div>
+</body>
+</html>
