@@ -80,6 +80,7 @@ import {
   trySwap,
   ensurePlayable,
 } from './session.js';
+import { getTitleVoiceState, initTitleVoice } from './audio.js';
 import { TILES } from './tiles.js';
 import { areAdjacent, findMatches, validMoves } from './engine.js';
 import { normalizeSeed } from './rng.js';
@@ -91,15 +92,18 @@ import {
   closeDialog,
   currentScreen,
   hideCombo,
+  hidePug,
   hideToast,
   initUI,
   isDialogOpen,
   isMotionOff,
+  isPugVisible,
   openDialog,
   preloadMatchEffects,
   pulseHudValue,
   setHud,
   showCombo,
+  showPug,
   showScreen,
   showToast,
 } from './ui.js';
@@ -130,7 +134,7 @@ const IS_LANDSCAPE = window.matchMedia?.('(orientation: landscape)').matches ?? 
 const IS_HERO_LANDSCAPE =
   window.matchMedia?.('(orientation: landscape) and (min-width: 700px)').matches ?? false;
 const ASSET_PATHS = Object.freeze([
-  'title/teste-crush-title-v2.jpg',
+  ...(IS_LANDSCAPE ? ['art/title-art.jpg'] : ['art/logo.webp']),
   ...TILES.map((tile) => tile.sprite),
   ...(IS_LANDSCAPE ? ['art/bg-landscape.jpg'] : ['art/bg-portrait.jpg', 'art/title-bg-portrait.jpg']),
   ...(IS_HERO_LANDSCAPE ? ['art/side-panel.jpg'] : []),
@@ -285,6 +289,7 @@ const storage = makeSafeStorage();
 // Chrome (motion preference, legends, brand strips, declarative dialogs).
 applyMotionPreference();
 initUI();
+initTitleVoice();
 showScreen('title', { focus: false });
 
 const boardView = new BoardView('board', { rows: ROWS, cols: COLS });
@@ -383,8 +388,6 @@ root.dataset.assets = 'loading';
 const assetsReadyPromise = Promise.all(ASSET_PATHS.map(preloadImage)).then((results) => {
   assetsReady = results.every(Boolean);
   root.dataset.assets = 'ready';
-  // Warm the generated VFX + merged-pose overlays off the critical path.
-  preloadMatchEffects();
   return assetsReady;
 });
 
@@ -443,6 +446,10 @@ async function resolveMove({ gen, events, a, b, bestBefore, lastMoveRef }) {
           setHud({ score: ev.score, cascade: ev.cascade });
           pulseHudValue('cascade');
           showCombo(ev.cascade, { duration: 1200 });
+          const hasLongRun = (ev.runs || []).some(
+            (run) => (run.length ?? run.cells?.length ?? 0) >= 4,
+          );
+          if (hasLongRun) showPug();
           const pending = boardView.playHighFive(ev);
           if (!instant) {
             await pending;
@@ -655,6 +662,7 @@ function startNewGame({ source = 'play' } = {}) {
   if (isDialogOpen(howDialog)) closeDialog(howDialog);
   hideCombo();
   hideToast();
+  hidePug();
   currentCascade = 1;
   lastEvent = null;
   lastMove = null;
@@ -673,6 +681,9 @@ function startNewGame({ source = 'play' } = {}) {
   const initialEvents = ensurePlayable(session);
 
   boardView.render(session.board);
+  // Load match VFX / merged-pose overlays only once the game starts, not on the
+  // title screen (keeps the first mobile paint light).
+  preloadMatchEffects();
   const firstTile = boardView.getTileAt(0, 0);
   if (firstTile) firstTile.setAttribute('data-autofocus', '');
 
@@ -1032,6 +1043,8 @@ function buildDebugSnapshot() {
     lastEvent,
     lastMove: cloneLastMove(lastMove),
     assetsReady,
+    voice: getTitleVoiceState(),
+    pugVisible: isPugVisible(),
   };
 }
 
@@ -1059,6 +1072,8 @@ if (DEBUG) {
     'lastEvent',
     'lastMove',
     'assetsReady',
+    'voice',
+    'pugVisible',
   ]) {
     Object.defineProperty(debugApi, key, {
       enumerable: true,

@@ -14,7 +14,8 @@
 //   setHud({score,best,cascade,moves}), renderHud(stats),
 //   pulseHudValue('score'|'best'|'cascade'|'moves'), pulseElement(el, cls, ms),
 //   showCombo(cascade, {text,duration}), hideCombo(),
-//   showToast(message, {duration,tone}), hideToast(), announce(message)
+//   showToast(message, {duration,tone}), hideToast(), announce(message),
+//   showPug({duration}), hidePug(), isPugVisible()  (match 4+ celebration)
 // Dialogs (native <dialog>, top layer):
 //   openDialog(idOrEl), closeDialog(idOrEl), isDialogOpen(idOrEl), initDialogs()
 //   Buttons with [data-open-dialog="some-dialog"] and [data-close-dialog] are
@@ -479,6 +480,56 @@ export function hideToast() {
     clearTimeout(toastTimer);
     toastTimer = null;
   }
+}
+
+let pugTimer = null;
+
+/**
+ * Pop up the match-4+ pug for a few seconds, with animated WOOF bubbles.
+ * Works in instant/reduced-motion mode too (the timeout still applies).
+ * @param {{duration?: number}} [options]
+ * @returns {Element|null}
+ */
+export function showPug({ duration = 3200 } = {}) {
+  if (typeof document === 'undefined') return null;
+  const el = document.getElementById('pug-overlay');
+  if (!el) return null;
+  if (pugTimer) clearTimeout(pugTimer);
+  el.setAttribute('aria-hidden', 'false');
+  el.classList.remove('is-visible');
+  void el.offsetWidth; // restart the pop/bark animations
+  el.classList.add('is-visible');
+  announce('A pug pops up and barks: woof woof!');
+  pugTimer = setTimeout(
+    () => {
+      el.classList.remove('is-visible');
+      el.setAttribute('aria-hidden', 'true');
+      pugTimer = null;
+    },
+    Math.max(300, Number(duration) || 3200),
+  );
+  return el;
+}
+
+/** Hide the pug immediately (e.g. on restart). */
+export function hidePug() {
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById('pug-overlay');
+  if (el) {
+    el.classList.remove('is-visible');
+    el.setAttribute('aria-hidden', 'true');
+  }
+  if (pugTimer) {
+    clearTimeout(pugTimer);
+    pugTimer = null;
+  }
+}
+
+/** True while the pug pop-up is showing. */
+export function isPugVisible() {
+  if (typeof document === 'undefined') return false;
+  const el = document.getElementById('pug-overlay');
+  return Boolean(el && el.classList.contains('is-visible'));
 }
 
 let announceTimer = null;

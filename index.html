@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/style.css">
 
   <!-- Preload the local art used immediately (no external fonts, CDNs or runtime deps) -->
-  <link rel="preload" as="image" href="title/teste-crush-title-v2.jpg">
+  <link rel="preload" as="image" href="art/logo.webp" type="image/webp">
   <link rel="preload" as="image" href="sprites/tile-0-0_256.png">
   <link rel="preload" as="image" href="sprites/tile-0-1_256.png">
   <link rel="preload" as="image" href="sprites/tile-0-2_256.png">
@@ -28,13 +28,13 @@
        ====================================================================== -->
   <section id="title-screen" class="screen title-screen is-active" data-screen="title" aria-labelledby="title-heading">
     <div class="title-visual">
-      <img id="title-art" class="title-art" src="title/teste-crush-title-v2.jpg" width="1344" height="756" alt="Teste Crush! — six cheerful egg buddies in a pastel candy science playroom" decoding="async" fetchpriority="high">
+      <img id="title-art" class="title-art" src="art/title-art.jpg" width="1344" height="756" alt="Teste Crush! — six cheerful egg buddies in a pastel candy science playroom" decoding="async" loading="lazy">
     </div>
     <div class="title-scrim" aria-hidden="true"></div>
 
     <div class="title-content">
       <div class="title-hero" aria-hidden="true">
-        <img class="title-hero-logo" src="refs/logo-reference.png" width="934" height="584" alt="" decoding="async">
+        <img class="title-hero-logo" src="art/logo.webp" width="720" height="450" alt="" decoding="async">
         <div class="title-hero-buddies" data-brand-buddies></div>
       </div>
       <div class="title-copy">
@@ -54,7 +54,7 @@
           </button>
           <button id="how-to-play-button" class="btn btn-secondary btn-how" type="button" data-open-dialog="how-dialog">How to play</button>
         </div>
-        <p class="title-footnote">Best score is saved on this device · No levels, just high-fives</p>
+        <p class="title-footnote">Best score is saved on this device · AI title voice</p>
       </div>
     </div>
   </section>
@@ -145,6 +145,13 @@
     </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true"></div>
+    <div id="pug-overlay" class="pug-overlay" aria-hidden="true">
+      <div class="pug-card" role="img" aria-label="A cute pug popping up and barking woof woof">
+        <img class="pug-art" src="art/pug.svg" width="260" height="260" alt="" aria-hidden="true" draggable="false">
+        <span class="pug-bark pug-bark-1" aria-hidden="true">WOOF!</span>
+        <span class="pug-bark pug-bark-2" aria-hidden="true">WOOF!</span>
+      </div>
+    </div>
     <p id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></p>
   </section>
 
@@ -181,7 +188,7 @@
       </ol>
       <h3 class="how-subtitle">Meet the six buddies</h3>
       <div class="legend-grid legend-grid--detail" data-legend="detail"></div>
-      <p class="dialog-note">Best score is saved on this device. There is no move limit — just high-fives.</p>
+      <p class="dialog-note">Best score is saved on this device. There is no move limit — just high-fives. Title voice is AI-generated.</p>
       <button id="how-close-button" class="btn btn-primary btn-block" type="button" data-close-dialog>Got it!</button>
     </div>
   </dialog>

@@ -1,0 +1,76 @@
+[
+  {
+    "id": "grok-sirius",
+    "model": "grok-voice-tts-1.0",
+    "voice": "sirius",
+    "format": "mp3",
+    "speed": 1.05,
+    "text": "Testeeeeee... [long-pause] CRUSH!",
+    "ext": "mp3",
+    "file": "audio/takes/grok-sirius.mp3",
+    "status": 200,
+    "bytes": 64896,
+    "contentType": "audio/mpeg"
+  },
+  {
+    "id": "grok-eve",
+    "model": "grok-voice-tts-1.0",
+    "voice": "eve",
+    "format": "mp3",
+    "speed": 1,
+    "text": "Tes-teeeeeee... [long-pause] CRUSH!",
+    "ext": "mp3",
+    "file": "audio/takes/grok-eve.mp3",
+    "status": 200,
+    "bytes": 62208,
+    "contentType": "audio/mpeg"
+  },
+  {
+    "id": "gemini-fenrir",
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Fenrir",
+    "format": "wav",
+    "text": "Testeeeeeeee... <long pause> CRUSH!",
+    "ext": "wav",
+    "file": "audio/takes/gemini-fenrir.wav",
+    "status": 200,
+    "bytes": 162284,
+    "contentType": "audio/wav"
+  },
+  {
+    "id": "gemini-puck",
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Puck",
+    "format": "wav",
+    "text": "Tes-teeeeeeee... <long pause> CRUSH!",
+    "ext": "wav",
+    "file": "audio/takes/gemini-puck.wav",
+    "status": 200,
+    "bytes": 205004,
+    "contentType": "audio/wav"
+  },
+  {
+    "id": "sonic-sidekick",
+    "model": "sonic-3",
+    "voice": "friendly sidekick",
+    "format": "mp3",
+    "text": "Testeeeeee... CRUSH!",
+    "ext": "mp3",
+    "file": "audio/takes/sonic-sidekick.mp3",
+    "status": 200,
+    "bytes": 157615,
+    "contentType": "audio/mpeg"
+  },
+  {
+    "id": "sonic-helpful",
+    "model": "sonic-3",
+    "voice": "helpful woman",
+    "format": "mp3",
+    "text": "Tes-teeeeeee... CRUSH!",
+    "ext": "mp3",
+    "file": "audio/takes/sonic-helpful.mp3",
+    "status": 200,
+    "bytes": 35571,
+    "contentType": "audio/mpeg"
+  }
+]

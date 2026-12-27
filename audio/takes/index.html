@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Teste Crush! — title voice auditions</title>
+<style>
+  :root {
+    --ink: #4a2b2b;
+    --ink-soft: #7c5a5a;
+    --pink: #e5487f;
+    --coral: #ff8a5c;
+    --line: #f3dfe6;
+    --card: rgba(255, 253, 249, 0.94);
+    --shadow: 0 14px 34px rgba(120, 70, 95, 0.13);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(900px 500px at 8% -10%, #ffe1ec 0%, transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, #dff1ff 0%, transparent 55%),
+      linear-gradient(180deg, #fff4f8, #f3f9ff 58%, #fff8fb);
+  }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 28px 18px 56px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px 20px; margin-bottom: 22px; }
+  h1 { margin: 0; font-size: clamp(1.5rem, 3.6vw, 2.2rem); letter-spacing: -0.02em; color: var(--pink); }
+  header p { margin: 6px 0 0; max-width: 62ch; color: var(--ink-soft); line-height: 1.45; }
+  .back {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
+    border-radius: 999px; background: #fff; border: 2px solid #ffd3e2;
+    color: var(--pink); font-weight: 800; text-decoration: none; box-shadow: 0 3px 0 #f3c1d6;
+    white-space: nowrap;
+  }
+  .selected {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px;
+    padding: 16px 18px; margin-bottom: 20px; border-radius: 20px;
+    background: linear-gradient(135deg, #fff3c9 0%, #ffe4ef 100%);
+    border: 2px solid #fff; box-shadow: var(--shadow);
+  }
+  .selected strong { color: #7a4a12; }
+  .selected audio { width: min(100%, 430px); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+  .take {
+    display: flex; flex-direction: column; gap: 9px; padding: 15px;
+    border-radius: 18px; border: 2px solid #fff; background: var(--card); box-shadow: var(--shadow);
+  }
+  .take.chosen { border-color: #ffd36e; }
+  .take-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .take h2 { margin: 0; font-size: 1rem; line-height: 1.2; }
+  .take .who { margin: 3px 0 0; color: var(--ink-soft); font-size: 0.78rem; font-weight: 700; }
+  .badge { flex: none; padding: 4px 9px; border-radius: 999px; font-size: 0.68rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; background: #ffe7f0; color: var(--pink); }
+  .take.chosen .badge { background: #ffe7a3; color: #7a4a12; }
+  .take audio { width: 100%; height: 40px; display: block; }
+  .take .script { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.72); border: 1px solid var(--line); font-size: 0.78rem; color: var(--ink-soft); line-height: 1.35; }
+  .take .script code { color: var(--ink); font-family: ui-monospace, monospace; font-size: 0.74rem; word-break: break-word; }
+  .take .meta { margin: 0; color: var(--ink-soft); font-size: 0.75rem; line-height: 1.4; }
+  .take a { color: var(--pink); font-weight: 800; text-decoration: none; }
+  footer { margin-top: 28px; color: var(--ink-soft); font-size: 0.8rem; line-height: 1.5; }
+  @media (max-width: 520px) { .wrap { padding: 20px 12px 42px; } .take { padding: 13px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Teste Crush! — title voice auditions</h1>
+      <p>Every generated take of <strong>“Testeeeee… CRUSH!”</strong> using OpenCode Console credits. Listen to each and compare the delivery, length and punch on “CRUSH!”. All clips were shortened locally with FFmpeg — leading/trailing silence trimmed and long pauses capped at about 0.2s — without regenerating the voice.</p>
+    </div>
+    <a class="back" href="../../index.html">← Back to game</a>
+  </header>
+
+  <section class="selected" aria-label="Selected take">
+    <div>
+      <strong>Currently selected for the game:</strong> Cartesia Sonic 3 · voice <code>helpful woman</code> · clean “teste crush!”
+      <div style="color: var(--ink-soft); font-size: .84rem; margin-top: 3px;">Plain text, no dragged-out word, no added pause; only leading/trailing silence trimmed and normalized to <code>audio/title-voice.mp3</code> (0.76s).</div>
+    </div>
+    <audio controls preload="metadata" src="../title-voice.mp3"></audio>
+  </section>
+
+  <div class="grid">
+    <article class="take chosen">
+      <div class="take-head">
+        <div><h2>Cartesia · Helpful Woman <span aria-hidden="true">⭐</span></h2><p class="who">sonic-3 · helpful woman voice · clean take</p></div>
+        <span class="badge">Selected</span>
+      </div>
+      <audio controls preload="metadata" src="sonic-helpful-clean.mp3"></audio>
+      <p class="script"><code>teste crush!</code></p>
+      <p class="meta">0.76s · plain quick delivery, no stretched word or long silence. Transcription: “Test crush.”</p>
+      <a href="sonic-helpful-clean.mp3">Open MP3 ↗</a>
+    </article>
+
+    <article class="take">
+      <div class="take-head">
+        <div><h2>Grok · Sirius</h2><p class="who">grok-voice-tts-1.0 · playful character voice · round 2</p></div>
+      </div>
+      <audio controls preload="metadata" src="short/grok-sirius-2.mp3"></audio>
+      <p class="script"><code>Tes-teeeeeeeee... [long-pause] &lt;emphasis&gt;&lt;loud&gt;CRUSH!&lt;/loud&gt;&lt;/emphasis&gt;</code></p>
+      <p class="meta">4.83s · drawn-out “Testeee” with a tighter pause and emphatic CRUSH. Shortened transcription: “Tessity. Crush.”</p>
+      <a href="short/grok-sirius-2.mp3">Open shortened MP3 ↗</a>
+    </article>
+
+    <article class="take">
+      <div class="take-head">
+        <div><h2>Grok · Sirius</h2><p class="who">grok-voice-tts-1.0 · playful character voice · round 1</p></div>
+      </div>
+      <audio controls preload="metadata" src="short/grok-sirius.mp3"></audio>
+      <p class="script"><code>Testeeeeee... [long-pause] CRUSH!</code></p>
+      <p class="meta">2.27s · natural speed, lighter pause. Transcription: “Testy. Crush.”</p>
+      <a href="short/grok-sirius.mp3">Open shortened MP3 ↗</a>
+    </article>
+
+    <article class="take">
+      <div class="take-head">
+        <div><h2>Grok · Eve</h2><p class="who">grok-voice-tts-1.0 · energetic upbeat British accent · round 2</p></div>
+      </div>
+      <audio controls preload="metadata" src="short/grok-eve-2.mp3"></audio>
+      <p class="script"><code>Tes-teeeeeeeee... [long-pause] &lt;build-intensity&gt;CRUSH!&lt;/build-intensity&gt;</code></p>
+      <p class="meta">2.74s · quicker, brighter British read. Transcription: “Testy. Crush.”</p>
+      <a href="short/grok-eve-2.mp3">Open shortened MP3 ↗</a>
+    </article>
+
+    <article class="take">
+      <div class="take-head">
+        <div><h2>Grok · Eve</h2><p class="who">grok-voice-tts-1.0 · energetic upbeat British accent · round 1</p></div>
+      </div>
+      <audio controls preload="metadata" src="short/grok-eve.mp3"></audio>
+      <p class="script"><code>Tes-teeeeeee... [long-pause] CRUSH!</code></p>
+      <p class="meta">2.77s · natural speed. Transcription: “Testy. Crush.”</p>
+      <a href="short/grok-eve.mp3">Open shortened MP3 ↗</a>
+    </article>
+
+    <article class="take">
+      <div class="take-head">
+        <div><h2>Gemini · Fenrir</h2><p class="who">gemini-3.8-flash-tts · excitable voice · round 2</p></div>
+      </div>
+      <audio controls preload="metadata" src="short/gemini-fenrir-2.mp3"></audio>
+      <p class="script"><code>Tes-teeeeeeeee... &lt;long pause&gt; CRUSH!!</code></p>
+      <p class="meta">3.68s · big excited read (long pause removed). Shortened transcription: “Testy. Crush!”</p>
+      <a href="short/gemini-fenrir-2.mp3">Open shortened MP3 ↗</a>
+    </article>
+
+    <article class="take">
+      <div class="take-head">
+        <div><h2>Gemini · Fenrir</h2><p class="who">gemini-3.8-flash-tts · excitable voice · round 1</p></div>
+      </div>
+      <audio controls preload="metadata" src="short/gemini-fenrir.mp3"></audio>
+      <p class="script"><code>Testeeeeeeee... &lt;long pause&gt; CRUSH!</code></p>
+      <p class="meta">3.11s · compact excitable read. Transcription: “Testy... Crush.”</p>
+      <a href="short/gemini-fenrir.mp3">Open shortened MP3 ↗</a>
+    </article>
+
+    <article class="take">
+      <div class="take-head">
+        <div><h2>Gemini · Laomedeia</h2><p class="who">gemini-3.8-flash-tts · upbeat voice</p></div>
+      </div>
+      <audio controls preload="metadata" src="short/gemini-laomedeia.mp3"></audio>
+      <p class="script"><code>Tes-teeeeeeeee... &lt;long pause&gt; CRUSH!!</code></p>
+      <p class="meta">2.32s · upbeat, bright. Transcription: “Testing. Crush.”</p>
+      <a href="short/gemini-laomedeia.mp3">Open shortened MP3 ↗</a>
+    </article>
+
+    <article class="take">
+      <div class="take-head">
+        <div><h2>Gemini · Sadachbia</h2><p class="who">gemini-3.8-flash-tts · lively voice</p></div>
+      </div>
+      <audio controls preload="metadata" src="short/gemini-sadachbia.mp3"></audio>
+      <p class="script"><code>Tes-teeeeeeeee... &lt;long pause&gt; CRUSH!!</code></p>
+      <p class="meta">2.56s · lively and quick. Transcription: “Testy. Crush.”</p>
+      <a href="short/gemini-sadachbia.mp3">Open shortened MP3 ↗</a>
+    </article>
+
+    <article class="take">
+      <div class="take-head">
+        <div><h2>Gemini · Puck</h2><p class="who">gemini-3.8-flash-tts · upbeat voice · round 1</p></div>
+      </div>
+      <audio controls preload="metadata" src="short/gemini-puck.mp3"></audio>
+      <p class="script"><code>Tes-teeeeeeee... &lt;long pause&gt; CRUSH!</code></p>
+      <p class="meta">4.26s · upbeat. Transcription: “Testy. Crush.”</p>
+      <a href="short/gemini-puck.mp3">Open shortened MP3 ↗</a>
+    </article>
+
+    <article class="take">
+      <div class="take-head">
+        <div><h2>Gemini · Leda</h2><p class="who">gemini-3.8-flash-tts · youthful voice</p></div>
+      </div>
+      <audio controls preload="metadata" src="short/gemini-leda.mp3"></audio>
+      <p class="script"><code>Tes-teeeeeeeee... &lt;long pause&gt; CRUSH!!</code></p>
+      <p class="meta">2.74s · youthful. Transcription: “Desting. Crash.” — less accurate on the brand word.</p>
+      <a href="short/gemini-leda.mp3">Open shortened MP3 ↗</a>
+    </article>
+
+    <article class="take">
+      <div class="take-head">
+        <div><h2>Cartesia · Friendly Sidekick</h2><p class="who">sonic-3 · gaming/entertainment character voice</p></div>
+      </div>
+      <audio controls preload="metadata" src="short/sonic-sidekick.mp3"></audio>
+      <p class="script"><code>Testeeeeee... CRUSH!</code></p>
+      <p class="meta">0.86s · after removing 8s+ of silence this is all speech there was (“Testier.”) — missing CRUSH entirely.</p>
+      <a href="short/sonic-sidekick.mp3">Open shortened MP3 ↗</a>
+    </article>
+
+    <article class="take">
+      <div class="take-head">
+        <div><h2>Cartesia · Helpful Woman</h2><p class="who">sonic-3 · helpful woman voice</p></div>
+      </div>
+      <audio controls preload="metadata" src="short/sonic-helpful.mp3"></audio>
+      <p class="script"><code>Tes-teeeeeee... CRUSH!</code></p>
+      <p class="meta">1.72s · very clipped delivery. Shortened transcription: “SEA Rush.”</p>
+      <a href="short/sonic-helpful.mp3">Open shortened MP3 ↗</a>
+    </article>
+  </div>
+
+  <footer>
+    Generated via OpenCode Console speech API using workspace credits. The selected clip is trimmed, loudness-normalized and MP3-encoded locally with FFmpeg. AGENTS.md note: title voice is AI-generated.
+  </footer>
+</div>
+</body>
+</html>

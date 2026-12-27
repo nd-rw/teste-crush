@@ -17,6 +17,7 @@ import {
   waitForMove,
   readBoardDom,
   screenshotPath,
+  installTestAudioShim,
 } from './helpers.mjs';
 
 const PORTRAIT_PROJECTS = new Set([
@@ -37,6 +38,10 @@ function expectRectInViewport(rect, vp, label) {
 }
 
 test.describe('responsive layout', () => {
+  test.beforeEach(async ({ page, browserName }) => {
+    await installTestAudioShim(page, browserName);
+  });
+
   test('gameplay fits the viewport with a square board and >=44px tiles', async ({
     page,
   }) => {
@@ -311,11 +316,19 @@ test.describe('responsive layout', () => {
     await page.waitForFunction(() => window.__teste.getState().assetsReady === true);
     await expect(page.locator('#title-screen')).toBeVisible();
     await page.waitForFunction(() => {
-      const imgs = [...document.images].filter((img) => img.getAttribute('src'));
+      const imgs = [...document.images].filter(
+        (img) =>
+          img.getAttribute('src') &&
+          !(img.loading === 'lazy' && img.offsetParent === null),
+      );
       return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0);
     });
     await page.evaluate(async () => {
-      const imgs = [...document.images].filter((img) => img.getAttribute('src'));
+      const imgs = [...document.images].filter(
+        (img) =>
+          img.getAttribute('src') &&
+          !(img.loading === 'lazy' && img.offsetParent === null),
+      );
       await Promise.all(
         imgs.map((img) =>
           typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve(),

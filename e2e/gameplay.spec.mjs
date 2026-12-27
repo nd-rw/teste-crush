@@ -15,6 +15,7 @@ import {
   dragSwap,
   readBoardDom,
   waitForAssetsReady,
+  installTestAudioShim,
 } from './helpers.mjs';
 
 function findAnyMatch(board) {
@@ -70,6 +71,10 @@ async function tryPointerTapOnTile(page, coord) {
 }
 
 test.describe('gameplay', () => {
+  test.beforeEach(async ({ page, browserName }) => {
+    await installTestAudioShim(page, browserName);
+  });
+
   test('seeded board renders 64 square tiles matching session state', async ({ page }) => {
     const issues = trackIssues(page);
     await openGame(page);
@@ -464,6 +469,41 @@ test.describe('gameplay', () => {
     await expect(page.locator('#score')).toHaveText('0');
     await expect(page.locator('#moves')).toHaveText('0');
     await waitForIdle(page);
+
+    expectClean(issues);
+  });
+
+  test('a match of 4 or more pops up a woofing pug for a few seconds', async ({
+    page,
+  }, testInfo) => {
+    const issues = trackIssues(page);
+    const hasTouch = Boolean(testInfo.project.use.hasTouch);
+    // Seed 47: valid swap (0,1)<->(1,1) creates a horizontal run of 4.
+    await openGame(page, { seed: 47 });
+    const before = await getState(page);
+    const a = { row: 0, col: 1 };
+    const b = { row: 1, col: 1 };
+    expect(before.legalMoves).toContainEqual({ a, b });
+    const nextId = before.moveId + 1;
+
+    await tapTile(page, a, hasTouch);
+    await tapTile(page, b, hasTouch);
+    const after = await waitForMove(page, nextId);
+    expect(after.lastMove.ok).toBe(true);
+    expect(after.lastMove.gained).toBeGreaterThanOrEqual(140);
+
+    const pug = page.locator('#pug-overlay');
+    await expect(pug).toHaveClass(/is-visible/);
+    await expect(pug).toHaveAttribute('aria-hidden', 'false');
+    await expect(pug.locator('.pug-bark')).toHaveCount(2);
+    await expect(pug).toContainText('WOOF!');
+    await expect(pug.locator('.pug-art')).toHaveAttribute('src', 'art/pug.svg');
+    expect((await getState(page)).pugVisible).toBe(true);
+
+    // It lasts for a few seconds, then auto-hides.
+    await expect(pug).not.toHaveClass(/is-visible/, { timeout: 6_000 });
+    await expect(pug).toHaveAttribute('aria-hidden', 'true');
+    expect((await getState(page)).pugVisible).toBe(false);
 
     expectClean(issues);
   });

@@ -68,6 +68,59 @@ export function expectClean(issues) {
   expect(issues.externalRequests, 'external (non-local) requests').toEqual([]);
 }
 
+/**
+ * Linux WebKit in this environment lacks GStreamer's autoaudiosink and crashes
+ * as soon as a media element loads/starts. Replace `window.Audio` in WebKit
+ * tests with a tiny event-emitting DOM span that carries the same src/play
+ * contract, so title-voice wiring can be tested without touching GStreamer.
+ * Chromium's desktop-smoke project still uses the real HTMLAudioElement.
+ */
+export async function installTestAudioShim(page, browserName) {
+  if (browserName !== 'webkit') return;
+  await page.addInitScript(() => {
+    if (window.__testeAudioShim) return;
+    window.__testeAudioShim = true;
+    function FakeAudio() {
+      const el = document.createElement('span');
+      el.style.display = 'none';
+      let paused = true;
+      let time = 0;
+      Object.defineProperty(el, 'src', {
+        get: () => el.getAttribute('src') || '',
+        set: (value) => el.setAttribute('src', String(value)),
+      });
+      Object.defineProperty(el, 'preload', {
+        get: () => el.getAttribute('preload') || 'none',
+        set: (value) => el.setAttribute('preload', String(value)),
+      });
+      Object.defineProperty(el, 'paused', { get: () => paused });
+      Object.defineProperty(el, 'ended', { get: () => false });
+      Object.defineProperty(el, 'currentTime', {
+        get: () => time,
+        set: (value) => { time = Number(value) || 0; },
+      });
+      Object.defineProperty(el, 'duration', { get: () => 0.719 });
+      el.play = function playShim() {
+        paused = false;
+        setTimeout(() => {
+          if (paused) return;
+          time = 0.2;
+          el.dispatchEvent(new Event('play'));
+          el.dispatchEvent(new Event('playing'));
+        }, 0);
+        return Promise.resolve();
+      };
+      el.pause = function pauseShim() {
+        paused = true;
+        el.dispatchEvent(new Event('pause'));
+      };
+      el.load = function loadShim() {};
+      return el;
+    }
+    window.Audio = FakeAudio;
+  });
+}
+
 export function gameUrl({ seed = SEED, motion = 'off', debug = true, fixture, board } = {}) {
   const params = new URLSearchParams();
   if (seed !== null && seed !== undefined) params.set('seed', String(seed));
