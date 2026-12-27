@@ -96,6 +96,7 @@ import {
   isDialogOpen,
   isMotionOff,
   openDialog,
+  preloadMatchEffects,
   pulseHudValue,
   setHud,
   showCombo,
@@ -124,10 +125,15 @@ const DEAD_FIXTURE = Object.freeze(
   ].map((row) => Array.from(row, (ch) => Number(ch))),
 );
 
-/** Title art + six buddy sprites that must be preloaded/decoded before play. */
+/** Title art, buddy sprites and current-orientation backdrop art preloaded before play. */
+const IS_LANDSCAPE = window.matchMedia?.('(orientation: landscape)').matches ?? false;
+const IS_HERO_LANDSCAPE =
+  window.matchMedia?.('(orientation: landscape) and (min-width: 700px)').matches ?? false;
 const ASSET_PATHS = Object.freeze([
   'title/teste-crush-title-v2.jpg',
   ...TILES.map((tile) => tile.sprite),
+  ...(IS_LANDSCAPE ? ['art/bg-landscape.jpg'] : ['art/bg-portrait.jpg', 'art/title-bg-portrait.jpg']),
+  ...(IS_HERO_LANDSCAPE ? ['art/side-panel.jpg'] : []),
 ]);
 
 function cloneBoard(board) {
@@ -250,6 +256,24 @@ function preloadImage(src) {
 
 const params = new URLSearchParams(window.location.search);
 
+// Input modality drives the visible keyboard focus ring: pointer/touch play
+// stays clean while Tab/arrow/Enter keyboard play gets a clear focus outline.
+document.documentElement.dataset.input = 'pointer';
+window.addEventListener(
+  'keydown',
+  () => {
+    document.documentElement.dataset.input = 'keyboard';
+  },
+  true,
+);
+window.addEventListener(
+  'pointerdown',
+  () => {
+    document.documentElement.dataset.input = 'pointer';
+  },
+  true,
+);
+
 const DEBUG = params.get('debug') === '1';
 const seedParam = params.get('seed');
 const fixedSeed =
@@ -359,13 +383,8 @@ root.dataset.assets = 'loading';
 const assetsReadyPromise = Promise.all(ASSET_PATHS.map(preloadImage)).then((results) => {
   assetsReady = results.every(Boolean);
   root.dataset.assets = 'ready';
-  // Focus Play on first load once art is ready, unless the user already moved.
-  if (
-    currentScreen() === 'title' &&
-    (!document.activeElement || document.activeElement === document.body)
-  ) {
-    showScreen('title', { focus: true });
-  }
+  // Warm the generated VFX + merged-pose overlays off the critical path.
+  preloadMatchEffects();
   return assetsReady;
 });
 

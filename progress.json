@@ -1,55 +1,69 @@
 {
   "title": "Teste Crush PoC",
-  "current": "Setting up the project and building the match-3 engine",
+  "current": "Art-upgraded build is live — ready for your playtest before Phase 7 title voice",
   "phases": [
     {
       "id": 0,
       "title": "Repo setup and test scaffolding",
       "owner": "Kimi",
-      "status": "in_progress",
+      "status": "done",
       "details": "Agent roles, test scripts, gallery move, Playwright config, progress dashboard"
     },
     {
       "id": 1,
       "title": "Seeded RNG and match-3 engine",
       "owner": "DeepSeek V4.1 Flash 1214",
-      "status": "in_progress",
+      "status": "done",
       "details": "TDD board creation, matching, swaps, gravity, refill, shuffling and scoring"
     },
     {
       "id": 2,
       "title": "Endless session and tile metadata",
       "owner": "DeepSeek V4.1 Flash 1214",
-      "status": "pending",
+      "status": "done",
       "details": "Cascades, scoring events, best-score persistence and dead-board reshuffling"
     },
     {
       "id": 3,
       "title": "Game UI and responsive layouts",
       "owner": "DeepSeek V4.1 Flash 1214",
-      "status": "pending",
+      "status": "done",
       "details": "Title screen, board, HUD, overlays and all target viewport layouts"
     },
     {
       "id": 4,
       "title": "Input and animation orchestration",
       "owner": "DeepSeek V4.1 Flash 1214",
-      "status": "pending",
+      "status": "done",
       "details": "Tap/drag swaps, transform animations, high-five beat and reduced motion"
     },
     {
       "id": 5,
       "title": "Playwright gameplay and layout tests",
       "owner": "DeepSeek V4.1 Flash 1214",
-      "status": "pending",
+      "status": "done",
       "details": "Six viewport projects, gameplay assertions and screenshots"
     },
     {
       "id": 6,
       "title": "Polish, review and run instructions",
-      "owner": "Kimi + reviewer",
-      "status": "pending",
-      "details": "Animation feel, performance, Safari quirks, responsive audit and README"
+      "owner": "DeepSeek reviewer + Kimi",
+      "status": "done",
+      "details": "Faster animations, clean focus rings, combo spacing, README run instructions and review"
+    },
+    {
+      "id": 7,
+      "title": "Your playtest approval, then title voice",
+      "owner": "You → OpenAI TTS + Kimi",
+      "status": "waiting",
+      "details": "Blocked until you approve the polished running game. Then 3–5 OpenAI TTS takes of ‘Testeeeee… CRUSH!’, pick the best and process with FFmpeg"
+    },
+    {
+      "id": 8,
+      "title": "Nano Banana 3 visual upgrade batch",
+      "owner": "DeepSeek V4.1 Flash 1214 + Kimi",
+      "status": "done",
+      "details": "7 additive images: portrait title backdrop, game backgrounds, side-panel lab art, HUD/action badges, VFX stickers and merged celebration poses; preview refreshed and 126 unit + 84 e2e green"
     }
   ]
 }

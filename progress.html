@@ -29,6 +29,8 @@
     [data-status="in_progress"] { border-color: #806539; }
     [data-status="in_progress"] .number, [data-status="in_progress"] .status { background: #544326; color: #ffda84; }
     [data-status="pending"] .status { background: #302e47; color: #aaa5c4; }
+    [data-status="waiting"] { border-style: dashed; }
+    [data-status="waiting"] .status { background: #403153; color: #ddb8ff; }
     footer { margin-top: 18px; font-size: 12px; color: #7f7a9b; }
     .error { color: #ff9f9f; }
     @media (max-width: 560px) { li { grid-template-columns: 36px 1fr; } .status { grid-column: 2; justify-self: start; } }
@@ -49,7 +51,7 @@
     <footer id="updated">Updates every 2 seconds from <code>progress.json</code>.</footer>
   </main>
   <script>
-    const labels = { pending: "To do", in_progress: "In progress", done: "Done" };
+    const labels = { pending: "To do", in_progress: "In progress", done: "Done", waiting: "Waiting for you" };
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[char]);

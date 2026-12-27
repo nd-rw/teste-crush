@@ -12,8 +12,9 @@ import {
 test.describe('title screen', () => {
   test('title art loads cleanly, Play is accessible and enters the board, all six sprites decode', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const issues = trackIssues(page);
+    const isPortrait = testInfo.project.name.includes('portrait') || testInfo.project.name === 'iphone15pro';
 
     await page.goto(gameUrl({ seed: SEED, motion: 'off', debug: false }));
     await waitForAssetsReady(page);
@@ -26,9 +27,9 @@ test.describe('title screen', () => {
     const titleScreen = page.locator('#title-screen');
     await expect(titleScreen).toBeVisible();
 
-    // Title art decoded and visible.
+    // Title art always decodes; landscape shows the key art, portrait shows the
+    // generated portrait backdrop with the existing transparent logo + buddies.
     const titleArt = page.locator('#title-art');
-    await expect(titleArt).toBeVisible();
     await expect
       .poll(
         () =>
@@ -40,6 +41,26 @@ test.describe('title screen', () => {
         { message: 'title key art should decode' },
       )
       .toMatchObject({ complete: true, naturalWidth: 1344, naturalHeight: 756 });
+    if (isPortrait) {
+      await expect(titleArt).toBeHidden();
+      await expect(page.locator('.title-hero-logo')).toBeVisible();
+      await expect(page.locator('.title-hero-buddies img')).toHaveCount(6);
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              getComputedStyle(document.querySelector('#title-screen')).backgroundImage.includes(
+                'title-bg-portrait.jpg',
+              ) &&
+              [...document.querySelectorAll('.title-hero-buddies img')].every(
+                (img) => img.complete && img.naturalWidth > 0,
+              ),
+          ),
+        )
+        .toBe(true);
+    } else {
+      await expect(titleArt).toBeVisible();
+    }
 
     // The six buddy sprites all load and decode.
     const sprites = await decodeSprites(page);

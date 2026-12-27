@@ -38,8 +38,9 @@ phase, review pass at the end.
 ### Out of scope for PoC (later milestones)
 
 - Levels/goals/stars, special tiles (match-4/5 bombs, mega-merged buddy clears),
-  boosters, sound/music, haptics, PWA manifest + home-screen icon, leaderboards,
-  i18n, monetisation. (The merged-victory art and background art below can be
+  boosters, sound/music (except the playtest-gated title voice sting in Phase 7),
+  haptics, PWA manifest + home-screen icon, leaderboards, i18n, monetisation.
+  (The merged-victory art and background art below can be
   deferred to whichever milestone adds them.)
 
 ---
@@ -205,6 +206,15 @@ chromium` (one-time browser download). Static server for tests:
 | 4 | `js/main.js` input + resolution/animation orchestration + How-to-play/pause | lead | `feat(game): touch input, match resolution, high-five beat` |
 | 5 | e2e specs + viewport screenshots; fix anything they catch | worker + lead | `test(e2e): gameplay and layout coverage` |
 | 6 | Polish & review: animation feel, iOS Safari quirks, Duo unfolded layout audit (fresh review subagent), README "run the PoC" section | lead + reviewer | `fix: polish and review findings` |
+| 7 | **Playtest gate + title voice sting:** wait for the user to playtest and explicitly approve the polished, running game; then generate 3–5 takes of “Testeeeee… CRUSH!” with pay-as-you-go **OpenAI TTS**, choose the best together and process it with FFmpeg | user approval → lead | `feat(audio): approved Testeeeee CRUSH title voice` |
+
+**Phase 7 must not start early.** The game must be running and polished, and the
+user must confirm their playtest first. Until then: no TTS API calls, no audio
+assets and no audio wiring. After approval, OpenAI TTS is the first choice;
+3–5 short variations should cost only a few cents in usage-based API spend.
+FFmpeg may trim, normalize and convert the selected take. If the takes are too
+flat, ask before switching to a subscription service such as ElevenLabs; do not
+incur a subscription automatically. No background music or other sound is added.
 
 Each phase: write failing tests first where applicable → implement → run tests →
 commit. No phase merges with failing tests.
@@ -257,3 +267,6 @@ two worth doing — and both are optional.
 - [ ] No runtime network dependencies, no console errors, sprites all local.
 - [ ] One commit per phase; README explains `npm run start` / `npm test`.
 - [ ] No unapproved image generation; any optional art approved by you first.
+- [ ] Polished game playtested and explicitly approved by you before Phase 7.
+- [ ] Only after that approval: OpenAI TTS title-voice variations generated, best
+  take selected with you, processed with FFmpeg and wired into the title screen.

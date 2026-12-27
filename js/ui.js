@@ -73,13 +73,37 @@ import { TILES } from './tiles.js';
 
 /** Animation durations (ms) shared by the JS helpers and CSS defaults. */
 export const ANIMATION_MS = Object.freeze({
-  swap: 180,
-  revert: 280,
-  highFive: 520,
-  fall: 280,
-  spawn: 320,
-  reshuffle: 480,
+  swap: 150,
+  revert: 240,
+  highFive: 420,
+  fall: 230,
+  spawn: 260,
+  reshuffle: 420,
 });
+
+const VFX_NAMES = Object.freeze([
+  'burst', 'sparkle', 'hearts', 'bubbles', 'swirl', 'puff',
+  'confetti', 'stars', 'zap', 'ring', 'twinkles', 'rainbow',
+]);
+
+/** Generated match-effect images (preloaded after the title art is ready). */
+export const MATCH_EFFECT_PATHS = Object.freeze([
+  ...VFX_NAMES.map((name) => `art/vfx/${name}.png`),
+  ...TILES.map((tile) => `art/merged/${tile.key}.png`),
+]);
+
+let effectsPreloaded = false;
+
+/** Warm the generated VFX and merged-pose images once, off the critical path. */
+export function preloadMatchEffects() {
+  if (effectsPreloaded || typeof Image === 'undefined') return;
+  effectsPreloaded = true;
+  for (const src of MATCH_EFFECT_PATHS) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+  }
+}
 
 const SCREEN_ELEMENTS = Object.freeze({
   title: 'title-screen',
@@ -382,6 +406,12 @@ export function showCombo(cascade = 1, { text, duration = 1400 } = {}) {
   if (typeof document === 'undefined') return null;
   const el = document.getElementById('combo');
   if (!el) return null;
+  // Instant mode has no scroll-time; a lingering transient banner would just
+  // freeze over the board in screenshots and for reduced-motion players.
+  if (isMotionOff()) {
+    el.classList.remove('is-visible');
+    return el;
+  }
   const n = typeof cascade === 'number' ? cascade : Number(cascade);
   const label = text ?? (Number.isFinite(n) && n > 1 ? `Cascade ×${n}!` : 'High five!');
   el.textContent = label;
@@ -715,8 +745,13 @@ export class BoardView {
     if (!el) throw new Error('BoardView: board root element was not found');
     this.root = el;
     this.root.classList.add('board');
+    this.fxLayer =
+      (el.closest && el.closest('.board-frame')?.querySelector('.fx-layer')) ||
+      el.parentElement?.querySelector('.fx-layer') ||
+      null;
     this.rows = Number.isInteger(options.rows) && options.rows > 0 ? options.rows : 8;
     this.cols = Number.isInteger(options.cols) && options.cols > 0 ? options.cols : 8;
+    this._fxTimers = new Set();
     /** @type {HTMLButtonElement[][]} */
     this._tiles = [];
     /** @type {HTMLButtonElement[]} */
@@ -773,6 +808,7 @@ export class BoardView {
       this._tiles.push(rowEls);
     }
     this.root.replaceChildren(frag);
+    this._clearEffects();
     return this;
   }
 
@@ -1021,7 +1057,197 @@ export class BoardView {
       el.classList.add('is-matched');
     });
 
+    this._spawnMatchEffects(match, cleared, runs);
     return wait(duration + maxDelay + 40).then(() => undefined);
+  }
+
+  /** Remove any in-flight generated VFX / merged-pose overlays. */
+  _clearEffects() {
+    for (const timer of this._fxTimers) clearTimeout(timer);
+    this._fxTimers.clear();
+    if (this.fxLayer) this.fxLayer.replaceChildren();
+  }
+
+  /**
+   * Spawn a generated transparent sticker at a board coordinate and animate
+   * it with WAAPI (transform + opacity only). Coordinates are board cells.
+   * @param {string} src
+   * @param {{row: number, col: number}} coord
+   * @param {object} [opts]
+   */
+  _spawnFx(src, coord, {
+    sizeTiles = 1.2,
+    delay = 0,
+    duration = 380,
+    dxTiles = 0,
+    dyTiles = 0,
+    startScale = 0.35,
+    midScale = 1.08,
+    endScale = 1.22,
+    startRot = -8,
+    midRot = 6,
+    endRot = 14,
+    midOffset = 0.34,
+  } = {}) {
+    if (!this.fxLayer || isMotionOff() || typeof document === 'undefined') return;
+    const row = Number(coord?.row);
+    const col = Number(coord?.col);
+    if (!Number.isFinite(row) || !Number.isFinite(col)) return;
+    const img = document.createElement('img');
+    img.className = 'fx';
+    img.src = src;
+    img.alt = '';
+    img.draggable = false;
+    img.decoding = 'async';
+    img.style.left = `${((col + 0.5) / this.cols) * 100}%`;
+    img.style.top = `${((row + 0.5) / this.rows) * 100}%`;
+    img.style.width = `${(sizeTiles / this.cols) * 100}%`;
+    this.fxLayer.appendChild(img);
+
+    const unit = (this.fxLayer.clientWidth || 320) / this.cols;
+    const dx = dxTiles * unit;
+    const dy = dyTiles * unit;
+    const base = 'translate(-50%, -50%)';
+    const keyframes = [
+      { opacity: 0, transform: `${base} translate(0px, 0px) scale(${startScale}) rotate(${startRot}deg)` },
+      {
+        opacity: 1,
+        offset: midOffset,
+        transform: `${base} translate(${dx * 0.55}px, ${dy * 0.55}px) scale(${midScale}) rotate(${midRot}deg)`,
+      },
+      {
+        opacity: 0,
+        transform: `${base} translate(${dx}px, ${dy}px) scale(${endScale}) rotate(${endRot}deg)`,
+      },
+    ];
+    if (typeof img.animate !== 'function') {
+      const timer = setTimeout(() => {
+        img.remove();
+        this._fxTimers.delete(timer);
+      }, Math.max(0, delay) + Math.max(0, duration));
+      this._fxTimers.add(timer);
+      return;
+    }
+    let anim;
+    try {
+      anim = img.animate(keyframes, {
+        duration: Math.max(1, duration),
+        delay: Math.max(0, delay),
+        easing: 'cubic-bezier(0.2, 0.8, 0.25, 1)',
+        fill: 'both',
+      });
+    } catch {
+      img.remove();
+      return;
+    }
+    const remove = () => img.remove();
+    anim.finished.then(remove, remove);
+  }
+
+  /** Additive generated art for one match: burst, merged pose, sparkles/confetti. */
+  _spawnMatchEffects(match, cleared, runs) {
+    if (!this.fxLayer || isMotionOff() || cleared.length === 0) return;
+    const cascade = Math.max(1, Number(match?.cascade) || 1);
+
+    // One impact burst per matched run, centred on the run.
+    for (const [runIndex, run] of (runs || []).slice(0, 6).entries()) {
+      const cells = Array.isArray(run?.cells) ? run.cells : [];
+      if (cells.length === 0) continue;
+      const center = cells.reduce(
+        (acc, c) => ({ row: acc.row + c.row / cells.length, col: acc.col + c.col / cells.length }),
+        { row: 0, col: 0 },
+      );
+      const burstName = run.orientation === 'v' ? 'zap' : 'burst';
+      this._spawnFx(`art/vfx/${burstName}.png`, center, {
+        sizeTiles: 2.15,
+        delay: 55 + runIndex * 25,
+        duration: 400,
+        startRot: runIndex % 2 === 0 ? -12 : 12,
+        endRot: runIndex % 2 === 0 ? 22 : -22,
+        endScale: 1.35,
+      });
+    }
+
+    // Extra cascade celebration: confetti and a little rainbow pop.
+    if (cascade >= 2) {
+      const center = cleared.reduce(
+        (acc, c) => ({ row: acc.row + c.row / cleared.length, col: acc.col + c.col / cleared.length }),
+        { row: 0, col: 0 },
+      );
+      this._spawnFx('art/vfx/confetti.png', center, {
+        sizeTiles: 2.5,
+        delay: 95,
+        duration: 470,
+        startScale: 0.4,
+        endScale: 1.45,
+        startRot: -16,
+        endRot: 10,
+      });
+      this._spawnFx('art/vfx/rainbow.png', { row: center.row - 0.55, col: center.col }, {
+        sizeTiles: 1.55,
+        delay: 60,
+        duration: 440,
+        dyTiles: -0.5,
+        startScale: 0.45,
+        endScale: 1.15,
+        startRot: -6,
+        endRot: 6,
+      });
+    } else if (cascade === 1) {
+      // Light first-match accent: a single heart or sparkle near the run.
+      const first = normalizeCoord(cleared[0]);
+      if (first) {
+        this._spawnFx('art/vfx/hearts.png', first, {
+          sizeTiles: 0.95,
+          delay: 150,
+          duration: 360,
+          dyTiles: -0.55,
+          dxTiles: 0.18,
+          startScale: 0.35,
+          endScale: 0.95,
+        });
+      }
+    }
+
+    // Generated "merged victory" buddy pose hovers briefly on each cleared tile.
+    cleared.forEach((cell, index) => {
+      const meta = Number.isInteger(cell.value) ? TILES[cell.value] : null;
+      if (!meta) return;
+      this._spawnFx(`art/merged/${meta.key}.png`, cell, {
+        sizeTiles: 1.2,
+        delay: 70 + index * 10,
+        duration: 340,
+        dyTiles: -0.2,
+        startScale: 0.45,
+        midScale: 1.02,
+        endScale: 1.18,
+        startRot: -5,
+        midRot: 2,
+        endRot: 5,
+        midOffset: 0.42,
+      });
+    });
+
+    // A few twinkles drift off alternating cleared tiles.
+    const maxTwinkles = Math.min(6, cleared.length);
+    for (let i = 0; i < maxTwinkles; i++) {
+      const cell = cleared[(i * 2 + 1) % cleared.length];
+      if (!cell) continue;
+      const dir = i % 2 === 0 ? 1 : -1;
+      const name = i % 3 === 0 ? 'sparkle' : i % 3 === 1 ? 'stars' : 'twinkles';
+      this._spawnFx(`art/vfx/${name}.png`, cell, {
+        sizeTiles: 0.9,
+        delay: 135 + i * 14,
+        duration: 360,
+        dxTiles: dir * 0.38,
+        dyTiles: -0.48 - (i % 3) * 0.08,
+        startScale: 0.3,
+        midScale: 0.95,
+        endScale: 1.05,
+        startRot: -10 * dir,
+        endRot: 16 * dir,
+      });
+    }
   }
 
   /**

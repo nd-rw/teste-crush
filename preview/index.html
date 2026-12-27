@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Teste Crush! — Visual preview</title>
+<style>
+  :root {
+    --ink: #4a2b2b;
+    --ink-soft: #7c5a5a;
+    --pink: #e5487f;
+    --coral: #ff7a59;
+    --card: #ffffff;
+    --line: #f3dfe6;
+    --bg-a: #fff1f6;
+    --bg-b: #eef7ff;
+    --radius: 20px;
+    --shadow: 0 10px 30px rgba(74, 43, 43, 0.08), 0 2px 6px rgba(74, 43, 43, 0.05);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 520px at 8% -10%, #ffe1ec 0%, transparent 60%),
+      radial-gradient(900px 520px at 100% 0%, #dff1ff 0%, transparent 55%),
+      linear-gradient(180deg, var(--bg-a), var(--bg-b) 60%, #fff7fb);
+    background-attachment: fixed;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 28px 20px 56px; }
+
+  header.hero {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 14px 24px; margin-bottom: 26px;
+  }
+  .hero h1 {
+    margin: 0; font-size: clamp(1.6rem, 3.6vw, 2.4rem); line-height: 1.1; letter-spacing: -0.01em;
+    background: linear-gradient(100deg, var(--pink), var(--coral));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { margin: 6px 0 0; color: var(--ink-soft); font-size: 0.95rem; max-width: 62ch; }
+  .hero .pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow);
+    font-weight: 700; font-size: 0.85rem; color: var(--ink-soft); max-width: 100%; line-height: 1.3;
+  }
+  .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #37c98b; box-shadow: 0 0 0 4px rgba(55, 201, 139, 0.18); }
+
+  section { margin-top: 34px; }
+  .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 14px; }
+  .section-head h2 { margin: 0; font-size: 1.25rem; }
+  .section-head h2::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 9px; border-radius: 3px; transform: rotate(45deg) translateY(-1px); background: linear-gradient(135deg, var(--pink), var(--coral)); }
+  .section-head span { color: var(--ink-soft); font-size: 0.88rem; }
+
+  /* ---------- video cards ---------- */
+  .videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; align-items: start; }
+  @media (min-width: 860px) {
+    .videos { grid-template-columns: minmax(280px, 350px) minmax(0, 1fr); align-items: stretch; }
+    .videos .video-card.landscape { grid-column: auto; }
+    .video-card .media { flex: 1; }
+    .video-card.landscape video { max-height: 470px; }
+  }
+  .video-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 14px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .video-card.landscape { grid-column: 1 / -1; }
+  .video-card .media {
+    display: flex; justify-content: center; align-items: center;
+    background: linear-gradient(160deg, #ffeaf2, #e8f4ff); border-radius: 14px; padding: 12px;
+    min-height: 200px;
+  }
+  .video-card video {
+    display: block; width: auto; max-width: 100%; height: auto; border-radius: 12px;
+    background: #1c1b2e; box-shadow: 0 8px 22px rgba(74, 43, 43, 0.18);
+  }
+  .video-card.portrait video { max-height: 520px; }
+  .video-card.landscape video { max-height: 520px; }
+  .video-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  .video-meta h3 { margin: 0; font-size: 1.02rem; }
+  .video-meta small { display: block; color: var(--ink-soft); font-weight: 500; font-size: 0.82rem; }
+  .btn-link {
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-weight: 800; font-size: 0.86rem;
+    color: #fff; background: linear-gradient(100deg, var(--pink), var(--coral));
+    padding: 8px 14px; border-radius: 999px; box-shadow: 0 4px 12px rgba(229, 72, 127, 0.28);
+    white-space: nowrap;
+  }
+  .btn-link:hover, .btn-link:focus-visible { filter: brightness(1.06); outline: 3px solid rgba(58, 123, 213, 0.55); outline-offset: 2px; }
+
+  /* ---------- stills grid ---------- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); gap: 20px; align-items: start; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 14px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .card-head h3 { margin: 0; font-size: 1.02rem; }
+  .card-head p { margin: 2px 0 0; color: var(--ink-soft); font-size: 0.82rem; }
+  .badge {
+    flex: none; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--pink); background: #ffe7f0; border-radius: 999px; padding: 4px 10px;
+  }
+  .badge.blue { color: #2b6cb0; background: #e2f0ff; }
+  .badge.green { color: #1f8a5b; background: #e0f7ec; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  figure a {
+    display: block; border-radius: 12px; overflow: hidden; background: #fbeff3;
+    border: 1px solid var(--line); box-shadow: 0 4px 12px rgba(74, 43, 43, 0.07);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  figure a:hover, figure a:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(74, 43, 43, 0.14); outline: 3px solid rgba(58, 123, 213, 0.55); outline-offset: 2px; }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { font-size: 0.78rem; font-weight: 700; color: var(--ink-soft); text-align: center; }
+  .note { color: var(--ink-soft); font-size: 0.82rem; margin: 0; }
+
+  footer {
+    margin-top: 40px; padding-top: 18px; border-top: 1px dashed var(--line);
+    color: var(--ink-soft); font-size: 0.82rem; display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between;
+  }
+  footer code { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 0.78rem; color: var(--ink); }
+
+  @media (max-width: 430px) {
+    .wrap { padding: 20px 14px 44px; }
+    .card, .video-card { padding: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    figure a { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <h1>teste crush! — visual preview</h1>
+      <p>Title screens, live gameplay and short motion-on clips captured from the running build for every target viewport.</p>
+    </div>
+    <span class="pill"><span class="dot" aria-hidden="true"></span> Chromium headless · seed 42 · no console errors</span>
+  </header>
+
+  <section id="video" aria-labelledby="video-heading">
+    <div class="section-head">
+      <h2 id="video-heading">Gameplay clips</h2>
+      <span>Motion on · <code>?seed=42&amp;debug=1</code> · one tap swap (+360) then a five-step cascade swap (+1350)</span>
+    </div>
+    <div class="videos">
+      <article class="video-card portrait">
+        <div class="media">
+          <video controls muted loop playsinline preload="metadata" poster="screenshots/video-poster.jpg" width="392" height="852" aria-label="Portrait gameplay clip at 393 by 852: title screen, Play, two swaps with cascades">
+            <source src="teste-crush-preview.webm" type="video/webm">
+            Your browser cannot play WebM video. <a href="teste-crush-preview.webm">Open the clip</a>.
+          </video>
+        </div>
+        <div class="video-meta">
+          <div>
+            <h3>Portrait · 393 × 852</h3>
+            <small>iPhone 15 Pro · 392 × 852 WebM (VP9) · 11.1 s · ends at score 1440, moves 2</small>
+          </div>
+          <a class="btn-link" href="teste-crush-preview.webm">Open video ↗</a>
+        </div>
+      </article>
+
+      <article class="video-card landscape">
+        <div class="media">
+          <video controls muted loop playsinline preload="metadata" poster="screenshots/video-poster-landscape.jpg" width="890" height="626" aria-label="Landscape gameplay clip at 890 by 626: title screen, Play, two swaps with cascades including the two-pane layout">
+            <source src="teste-crush-preview-landscape.webm" type="video/webm">
+            Your browser cannot play WebM video. <a href="teste-crush-preview-landscape.webm">Open the clip</a>.
+          </video>
+        </div>
+        <div class="video-meta">
+          <div>
+            <h3>Unfolded landscape · 890 × 626</h3>
+            <small>Duo unfolded two-pane hero · 890 × 626 WebM (VP9) · 11.1 s · same taps, legend visible beside the board</small>
+          </div>
+          <a class="btn-link" href="teste-crush-preview-landscape.webm">Open video ↗</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="stills" aria-labelledby="stills-heading">
+    <div class="section-head">
+      <h2 id="stills-heading">Viewport stills</h2>
+      <span>Motion off · <code>?seed=42&amp;motion=off&amp;debug=1</code> · click to open full-size PNG</span>
+    </div>
+    <div class="grid">
+
+      <article class="card">
+        <div class="card-head">
+          <div><h3>iPhone 15 Pro</h3><p>393 × 852 · portrait · 2× (786 × 1704 PNG)</p></div>
+          <span class="badge">Primary</span>
+        </div>
+        <div class="pair">
+          <figure><a href="screenshots/title-iphone15pro.png"><img src="screenshots/title-iphone15pro.png" loading="lazy" width="786" height="1704" alt="Title screen on iPhone 15 Pro at 393 by 852"></a><figcaption>Title</figcaption></figure>
+          <figure><a href="screenshots/play-iphone15pro.png"><img src="screenshots/play-iphone15pro.png" loading="lazy" width="786" height="1704" alt="Gameplay on iPhone 15 Pro at 393 by 852 with score 1530 after three moves"></a><figcaption>Gameplay · 1530 pts</figcaption></figure>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div><h3>Duo folded · portrait</h3><p>466 × 678 · portrait · 2× (932 × 1356 PNG)</p></div>
+          <span class="badge blue">Folded</span>
+        </div>
+        <div class="pair">
+          <figure><a href="screenshots/title-duo-folded-portrait.png"><img src="screenshots/title-duo-folded-portrait.png" loading="lazy" width="932" height="1356" alt="Title screen on Duo folded outer display, portrait, at 466 by 678"></a><figcaption>Title</figcaption></figure>
+          <figure><a href="screenshots/play-duo-folded-portrait.png"><img src="screenshots/play-duo-folded-portrait.png" loading="lazy" width="932" height="1356" alt="Gameplay on Duo folded outer display, portrait, at 466 by 678 with score 1530"></a><figcaption>Gameplay · 1530 pts</figcaption></figure>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div><h3>Duo folded · landscape</h3><p>678 × 466 · landscape · 2× (1356 × 932 PNG)</p></div>
+          <span class="badge blue">Folded</span>
+        </div>
+        <div class="pair">
+          <figure><a href="screenshots/title-duo-folded-landscape.png"><img src="screenshots/title-duo-folded-landscape.png" loading="lazy" width="1356" height="932" alt="Title screen on Duo folded outer display, landscape, at 678 by 466"></a><figcaption>Title</figcaption></figure>
+          <figure><a href="screenshots/play-duo-folded-landscape.png"><img src="screenshots/play-duo-folded-landscape.png" loading="lazy" width="1356" height="932" alt="Gameplay on Duo folded outer display, landscape, at 678 by 466 with score 1530 and side rail"></a><figcaption>Gameplay · 1530 pts</figcaption></figure>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div><h3>Duo unfolded · landscape</h3><p>890 × 626 · landscape two-pane hero · 2× (1780 × 1252 PNG)</p></div>
+          <span class="badge green">Hero</span>
+        </div>
+        <div class="pair">
+          <figure><a href="screenshots/title-duo-unfolded-landscape.png"><img src="screenshots/title-duo-unfolded-landscape.png" loading="lazy" width="1780" height="1252" alt="Title screen on Duo unfolded landscape at 890 by 626, split copy and hero art"></a><figcaption>Title</figcaption></figure>
+          <figure><a href="screenshots/play-duo-unfolded-landscape.png"><img src="screenshots/play-duo-unfolded-landscape.png" loading="lazy" width="1780" height="1252" alt="Gameplay on Duo unfolded landscape at 890 by 626: board left, HUD, buddy legend and actions right"></a><figcaption>Gameplay · 1530 pts</figcaption></figure>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div><h3>Duo unfolded · portrait</h3><p>626 × 890 · portrait · 2× (1252 × 1780 PNG)</p></div>
+          <span class="badge green">Unfolded</span>
+        </div>
+        <div class="pair">
+          <figure><a href="screenshots/title-duo-unfolded-portrait.png"><img src="screenshots/title-duo-unfolded-portrait.png" loading="lazy" width="1252" height="1780" alt="Title screen on Duo unfolded portrait at 626 by 890"></a><figcaption>Title</figcaption></figure>
+          <figure><a href="screenshots/play-duo-unfolded-portrait.png"><img src="screenshots/play-duo-unfolded-portrait.png" loading="lazy" width="1252" height="1780" alt="Gameplay on Duo unfolded portrait at 626 by 890 with score 1530"></a><figcaption>Gameplay · 1530 pts</figcaption></figure>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div><h3>Desktop smoke</h3><p>1280 × 800 · desktop · 1× (1280 × 800 PNG)</p></div>
+          <span class="badge">Desktop</span>
+        </div>
+        <div class="pair">
+          <figure><a href="screenshots/title-desktop-smoke.png"><img src="screenshots/title-desktop-smoke.png" loading="lazy" width="1280" height="800" alt="Title screen on desktop at 1280 by 800"></a><figcaption>Title</figcaption></figure>
+          <figure><a href="screenshots/play-desktop-smoke.png"><img src="screenshots/play-desktop-smoke.png" loading="lazy" width="1280" height="800" alt="Gameplay on desktop at 1280 by 800 with score 1530"></a><figcaption>Gameplay · 1530 pts</figcaption></figure>
+        </div>
+      </article>
+
+    </div>
+    <p class="note" style="margin-top:14px">Gameplay stills show <code>seed=42</code> after three legal tap swaps: (2,6)↔(3,6) +360, (5,5)↔(5,6) +1350 with a five-step cascade, (6,2)↔(6,3) +270 — final score 1530, best 1530, moves 3, largest cascade ×4. The “High five!” combo banner is mid-fade in the motion-off stills.</p>
+  </section>
+
+  <footer>
+    <span>Local gallery · all assets are relative paths in this folder · no external requests</span>
+    <span>Regenerate with <code>node preview/capture.mjs</code> and <code>node preview/record.mjs</code></span>
+  </footer>
+</div>
+</body>
+</html>

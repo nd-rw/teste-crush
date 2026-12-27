@@ -37,13 +37,13 @@
   --board-radius: clamp(12px, 2.6vmin, 24px);
 
   /* Motion durations (overridden to instant by reduced motion / data-motion=off) */
-  --dur-swap: 180ms;
-  --dur-revert: 280ms;
-  --dur-highfive: 520ms;
-  --dur-fall: 280ms;
-  --dur-spawn: 320ms;
-  --dur-reshuffle: 480ms;
-  --dur-dialog: 240ms;
+  --dur-swap: 150ms;
+  --dur-revert: 240ms;
+  --dur-highfive: 420ms;
+  --dur-fall: 230ms;
+  --dur-spawn: 260ms;
+  --dur-reshuffle: 420ms;
+  --dur-dialog: 220ms;
 }
 
 *,
@@ -117,11 +117,11 @@ button {
   display: none !important;
 }
 
-/* Visible keyboard focus everywhere */
+/* Visible keyboard focus everywhere; pointer-started focus stays clean */
 :focus {
   outline: none;
 }
-:focus-visible {
+html[data-input="keyboard"] :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -237,19 +237,18 @@ button {
 .title-screen {
   background-color: #f3fbf6;
   background-image:
-    linear-gradient(rgba(120, 200, 220, 0.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(120, 200, 220, 0.12) 1px, transparent 1px),
-    radial-gradient(110% 80% at 12% 8%, #dff8ee 0%, transparent 58%),
-    radial-gradient(110% 80% at 88% 8%, #e2f1ff 0%, transparent 58%),
-    radial-gradient(130% 90% at 50% 104%, #ffe0ee 0%, transparent 62%),
-    linear-gradient(160deg, #f4fcf7 0%, #f3f8ff 50%, #fff2f8 100%);
-  background-size: 26px 26px, 26px 26px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    linear-gradient(180deg, rgba(255, 251, 247, 0.10) 0%, rgba(255, 246, 250, 0.08) 100%),
+    url("../art/title-bg-portrait.jpg");
+  background-size: 100% 100%, cover;
+  background-position: center, center;
+  background-repeat: no-repeat;
 }
 
 .title-visual {
   position: absolute;
   inset: 0;
   z-index: 0;
+  display: none;
   overflow: hidden;
   background: linear-gradient(160deg, #dff8ee, #e2f1ff 50%, #ffe0ee);
 }
@@ -262,12 +261,13 @@ button {
   object-position: 50% 42%;
 }
 
-/* Phones/portrait: the cover art is a soft full-bleed candy wallpaper; a
-   complete, uncropped copy of the key art floats above the copy card. */
+/* Phones/portrait: illustrated portrait playroom backdrop; the existing
+   transparent logo and buddy sprites are layered live above the copy card. */
 .title-scrim {
   position: absolute;
   inset: 0;
   z-index: 1;
+  display: none;
   pointer-events: none;
   background:
     linear-gradient(180deg, rgba(255, 247, 242, 0.62) 0%, rgba(255, 247, 242, 0.7) 45%,
@@ -291,20 +291,43 @@ button {
 
 .title-hero {
   flex: 0 1 auto;
-  width: min(100%, 520px);
-  overflow: hidden;
-  border: 3px solid rgba(255, 255, 255, 0.95);
-  border-radius: clamp(18px, 4.4vmin, 30px);
-  background: linear-gradient(140deg, #dff8ee, #e2f1ff 50%, #ffe0ee);
-  box-shadow: 0 16px 36px rgba(150, 90, 120, 0.24);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0px, 0.8vmin, 8px);
+  width: min(100%, 510px);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
-.title-hero-art {
+.title-hero-logo {
   display: block;
-  width: 100%;
+  width: min(100%, 430px);
   height: auto;
-  aspect-ratio: 16 / 9;
   object-fit: contain;
+  filter: drop-shadow(0 9px 14px rgba(150, 90, 120, 0.2));
+}
+
+.title-hero-buddies {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+}
+
+.title-hero-buddies img {
+  width: clamp(38px, 11.2vmin, 66px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-inline: -3px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 5px rgba(130, 70, 105, 0.2));
 }
 
 .title-copy {
@@ -427,10 +450,17 @@ button {
 /* Compact landscape (678x466 and similar): the full-bleed cover shows the
    whole key art; a slim glass action bar sits along the bottom edge. */
 @media (orientation: landscape) and (max-width: 699px) {
+  .title-screen {
+    background-image: none;
+  }
+  .title-visual {
+    display: block;
+  }
   .title-art {
     object-position: 50% 45%;
   }
   .title-scrim {
+    display: block;
     background:
       linear-gradient(180deg, rgba(255, 247, 242, 0.08) 0%, rgba(255, 247, 242, 0.1) 62%,
         rgba(255, 248, 241, 0.92) 92%),
@@ -487,11 +517,13 @@ button {
     display: grid;
     grid-template-columns: minmax(300px, 36%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
+    background-image: none;
   }
 
   .title-visual {
     position: relative;
     inset: auto;
+    display: block;
     grid-column: 2;
     grid-row: 1;
     width: 100%;
@@ -633,22 +665,23 @@ button {
 .game-screen {
   background-color: #fdf8f1;
   background-image:
-    linear-gradient(rgba(120, 200, 220, 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(120, 200, 220, 0.09) 1px, transparent 1px),
-    radial-gradient(120% 90% at 10% 8%, #dff8ee 0%, transparent 58%),
-    radial-gradient(120% 90% at 92% 6%, #e2f1ff 0%, transparent 58%),
-    radial-gradient(140% 100% at 50% 106%, #ffe0ee 0%, transparent 62%),
-    linear-gradient(160deg, #f2fbf6 0%, #f3f8ff 48%, #fff3f8 100%);
-  background-size: 26px 26px, 26px 26px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    linear-gradient(180deg, rgba(255, 249, 244, 0.34) 0%, rgba(255, 245, 247, 0.22) 100%),
+    url("../art/bg-portrait.jpg");
+  background-size: 100% 100%, cover;
+  background-position: center, center;
+  background-repeat: no-repeat;
+}
+
+@media (orientation: landscape) {
+  .game-screen {
+    background-image:
+      linear-gradient(180deg, rgba(255, 249, 244, 0.34) 0%, rgba(255, 245, 247, 0.22) 100%),
+      url("../art/bg-landscape.jpg");
+  }
 }
 
 .bg-doodles {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+  display: none;
 }
 
 .game-shell {
@@ -746,6 +779,25 @@ button {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.fx-layer {
+  position: absolute;
+  inset: var(--frame-pad);
+  z-index: 3;
+  overflow: hidden;
+  border-radius: clamp(9px, 2vmin, 18px);
+  pointer-events: none;
+}
+
+.fx-layer .fx {
+  position: absolute;
+  display: block;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  transform-origin: 50% 50%;
 }
 
 /* ---------- Tiles --------------------------------------------------------- */
@@ -859,7 +911,7 @@ button {
   animation-delay: calc(var(--stagger, 0ms) + 170ms);
 }
 
-.tile:focus-visible {
+html[data-input="keyboard"] .tile:focus-visible {
   z-index: 8;
   outline: 3px solid var(--focus);
   outline-offset: -3px;
@@ -957,6 +1009,7 @@ button {
 }
 
 .hud-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -968,6 +1021,27 @@ button {
   border: 2px solid #fff;
   border-radius: clamp(12px, 2.6vmin, 18px);
   box-shadow: 0 2px 0 rgba(205, 150, 175, 0.24), 0 6px 14px rgba(150, 90, 130, 0.08);
+}
+
+.hud-icon {
+  position: absolute;
+  top: clamp(2px, 0.8vmin, 5px);
+  right: clamp(2px, 0.8vmin, 6px);
+  width: clamp(18px, 2.8vmin, 26px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  pointer-events: none;
+  opacity: 0.94;
+}
+
+.btn-inline-icon {
+  flex: 0 0 auto;
+  width: clamp(17px, 2.5vmin, 22px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .hud-label {
@@ -1015,7 +1089,8 @@ button {
 .game-actions .btn {
   flex: 1 1 0;
   min-height: 46px;
-  padding-inline: clamp(6px, 1.8vmin, 14px);
+  gap: clamp(4px, 1vmin, 7px);
+  padding-inline: clamp(5px, 1.5vmin, 12px);
 }
 
 /* ---------- Toast --------------------------------------------------------- */
@@ -1178,8 +1253,12 @@ button {
     font-size: 0.84rem;
   }
 
+  .board-stage {
+    padding-top: 36px;
+  }
+
   .combo-banner {
-    top: 6px;
+    top: 0;
   }
 
   .board-tip {
@@ -1234,7 +1313,7 @@ button {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 22%;
+    object-position: 50% 50%;
   }
 
   .hud {

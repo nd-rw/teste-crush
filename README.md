@@ -150,7 +150,21 @@ The game must look intentional, not stretched, at all four real-world sizes:
 teste-crush/
 ├── README.md                    ← this file: theme, game concept, device specs
 ├── AGENTS.md                    ← art-generation rules for agents (base refs, cast, settings)
-├── index.html                   ← visual gallery of all current art
+├── PLAN.md                      ← PoC implementation plan, phases and definition of done
+├── index.html                   ← the endless match-3 game (title + board + overlays)
+├── art.html                     ← visual gallery of all current art
+├── art/                         ← additive Nano Banana 3 backgrounds, icons, VFX and merged poses
+├── css/style.css                ← pastel styling, responsive layouts, CSS animations
+├── js/
+│   ├── rng.js                   ← deterministic mulberry32 seeded RNG
+│   ├── engine.js                ← pure match-3 board logic
+│   ├── session.js               ← pure endless session, cascades, best score, reshuffle
+│   ├── tiles.js                 ← six approved buddy sprites + metadata
+│   ├── ui.js                    ← DOM rendering + Web Animations primitives
+│   └── main.js                  ← boot, screens, pointer/keyboard input, animation sequencing
+├── tests/                       ← node:test unit suites (engine, session, tiles)
+├── e2e/                         ← Playwright specs, config and screenshots/
+├── preview/                     ← captured preview gallery + short gameplay videos
 ├── refs/                        ← generation references (do not modify)
 │   ├── base-reference-v2.jpg       approved 6-tile sheet, 1248×832 (primary base)
 │   ├── style-ref-character.png     original hand-drawn style anchor
@@ -162,17 +176,58 @@ teste-crush/
 ```
 
 **Art status:** v2 egg-buddy art is the approved base; the earlier glossy-gummy
-v1 look was retired and removed. No game code exists yet — this repo currently
-holds the art, references and specs.
+v1 look was retired and removed. The endless PoC game uses only these existing
+local assets — no new art is required.
+
+---
+
+## 4.1 Run the PoC
+
+Requirements: Node 20+ (tests only), Python 3 (or any static file server), and no
+build step. There are no runtime dependencies or external network requests.
+
+```sh
+npm install                    # installs @playwright/test (dev only)
+npm run start                  # serves the repo at http://127.0.0.1:4173
+
+npm run test:unit              # 126 node:test unit checks
+npx playwright install webkit chromium   # one-time browser download
+npm run test:e2e               # 84 Playwright checks across all six viewports
+npm test                       # unit + e2e
+```
+
+Open **http://127.0.0.1:4173/** to play. Also available:
+- **http://127.0.0.1:4173/art.html** — original v2 art gallery
+- **http://127.0.0.1:4173/preview/index.html** — captured screenshots + gameplay videos
+
+**Playing:** tap a buddy then tap a neighbour, or swipe/drag one onto the other.
+Only swaps that make a line of 3+ count; invalid swaps bounce back without a
+penalty. Matches high-five and pop, tiles fall and refill, and chains multiply
+the score. There is no move limit or level target — play forever; best score is
+saved in `localStorage`. A dead board reshuffles itself with a friendly message.
+Pause, Restart and How to play are in the game panel; `prefers-reduced-motion`
+and `?motion=off` make every animation instant.
+
+Developer options: `?seed=42` gives a reproducible board, `?debug=1` exposes the
+read-only `window.__teste` state hook (no cheats; fixtures only with debug), and
+`?motion=off` forces instant mode. Playwright screenshots are written to
+`e2e/screenshots/`; `node preview/capture.mjs` and `node preview/record.mjs` refresh
+the preview gallery and videos.
+
+Linux note: if Playwright reports missing WebKit host libraries, run
+`sudo npx playwright install-deps webkit chromium` once. On this workspace the
+local `/tmp/opencode/pw-deps` fallback and headed WebKit (`headless: false` in
+the e2e config) are what make the suite run without sudo.
 
 ---
 
 ## 5. Roadmap
 
-- [ ] Scaffold static web game (title screen → board → match/high-five → HUD → win/lose)
-- [ ] Implement responsive layouts for the size table above (portrait phone + unfolded Duo two-pane)
-- [ ] Add tile tap/drag swap, gravity, cascades, scoring, moves, level goals
-- [ ] Animate high-five merge on match (4-frame strip or CSS/sprite animation)
-- [ ] Special tiles (4+ matches → bigger merged buddy with row/column/area clear)
-- [ ] Polish: particles, haptics, sound, reduced-motion, PWA manifest + home-screen icon
-- [ ] Test on-device in iOS Safari at `393×852`, `466×678`, `890×626`
+- [x] Scaffold static endless web game (title → board → high-five → HUD → pause/how-to-play)
+- [x] Implement responsive layouts for the size table above (portrait phone + unfolded Duo two-pane)
+- [x] Add tile tap/drag swap, gravity, cascades, scoring, endless play and dead-board reshuffle
+- [x] Animate high-five merge on match with CSS/Web Animations + combo banners
+- [ ] Special tiles (4+ matches → bigger merged buddy with row/column/area clear) — later milestone
+- [ ] Levels, goals, move limits and win/lose overlays — later milestone
+- [ ] Polish extras: sound (pending Phase 7 playtest approval), haptics, PWA manifest + home-screen icon
+- [ ] Test on a physical iPhone in iOS Safari at `393×852`, `466×678`, `890×626`
