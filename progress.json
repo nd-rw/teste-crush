@@ -1,6 +1,6 @@
 {
   "title": "Teste Crush PoC",
-  "current": "Game is live on GitHub Pages with title voice and match-4 pug pop-up; 126 unit + 90 e2e green",
+  "current": "Local build: centered pug GIF pop-up + Test 4-combo trigger (not yet redeployed to GitHub Pages); 126 unit + 96 e2e green",
   "phases": [
     {
       "id": 0,
@@ -71,6 +71,13 @@
       "owner": "DeepSeek V4.1 Flash 1214 + Kimi",
       "status": "done",
       "details": "Animated inline SVG pug with WOOF! bubbles for 3.2s on any 4+ run; verified in 126 unit + 90 e2e tests and deployed to GitHub Pages"
+    },
+    {
+      "id": 10,
+      "title": "Center pug GIF + easy 4-combo trigger",
+      "owner": "DeepSeek V4.1 Flash 1214 + Kimi",
+      "status": "done",
+      "details": "Replaced inline pug SVG/WOOF bubbles with user-supplied art/pug-pooping.gif (moved unchanged; 640x360, 30 frames, 3.0s loop), centered at min(40vw, 71vh, 640px); added ?combo4=1 Test 4-combo button and in-game 4/P shortcut; verified in 126 unit + 96 e2e tests"
     }
   ]
 }

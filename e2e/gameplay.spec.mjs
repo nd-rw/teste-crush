@@ -473,7 +473,7 @@ test.describe('gameplay', () => {
     expectClean(issues);
   });
 
-  test('a match of 4 or more pops up a woofing pug for a few seconds', async ({
+  test('a match of 4 or more shows the centered pug GIF for a few seconds', async ({
     page,
   }, testInfo) => {
     const issues = trackIssues(page);
@@ -495,15 +495,120 @@ test.describe('gameplay', () => {
     const pug = page.locator('#pug-overlay');
     await expect(pug).toHaveClass(/is-visible/);
     await expect(pug).toHaveAttribute('aria-hidden', 'false');
-    await expect(pug.locator('.pug-bark')).toHaveCount(2);
-    await expect(pug).toContainText('WOOF!');
-    await expect(pug.locator('.pug-art')).toHaveAttribute('src', 'art/pug.svg');
+    const pugArt = pug.locator('.pug-art');
+    await expect(pugArt).toHaveAttribute('src', 'art/pug-pooping.gif');
+    await expect(pug.locator('.pug-bark')).toHaveCount(0);
+    await expect(pug).not.toContainText('WOOF!');
     expect((await getState(page)).pugVisible).toBe(true);
+
+    // The replacement GIF (640x360) loads completely before geometry checks.
+    await page.waitForFunction(() => {
+      const img = document.querySelector('#pug-overlay .pug-art');
+      return Boolean(img && img.complete && img.naturalWidth > 0);
+    });
+    const gif = await pugArt.evaluate((img) => ({
+      src: img.getAttribute('src'),
+      complete: img.complete,
+      naturalWidth: img.naturalWidth,
+      naturalHeight: img.naturalHeight,
+    }));
+    expect(gif).toEqual({
+      src: 'art/pug-pooping.gif',
+      complete: true,
+      naturalWidth: 640,
+      naturalHeight: 360,
+    });
+
+    // Centered at ~40% of the viewport width, 16:9, fully inside the viewport.
+    const geom = await pugArt.evaluate((img) => {
+      const r = img.getBoundingClientRect();
+      return {
+        left: r.left,
+        top: r.top,
+        right: r.right,
+        bottom: r.bottom,
+        width: r.width,
+        height: r.height,
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+      };
+    });
+    expect(Math.abs(geom.width - geom.vw * 0.4)).toBeLessThanOrEqual(2);
+    expect(Math.abs(geom.left + geom.width / 2 - geom.vw / 2)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(geom.top + geom.height / 2 - geom.vh / 2)).toBeLessThanOrEqual(1.5);
+    expect(geom.width / geom.height).toBeCloseTo(16 / 9, 2);
+    expect(geom.left).toBeGreaterThanOrEqual(0);
+    expect(geom.top).toBeGreaterThanOrEqual(0);
+    expect(geom.right).toBeLessThanOrEqual(geom.vw);
+    expect(geom.bottom).toBeLessThanOrEqual(geom.vh);
 
     // It lasts for a few seconds, then auto-hides.
     await expect(pug).not.toHaveClass(/is-visible/, { timeout: 6_000 });
     await expect(pug).toHaveAttribute('aria-hidden', 'true');
     expect((await getState(page)).pugVisible).toBe(false);
+
+    expectClean(issues);
+  });
+
+  test('?combo4=1 reveals a Test 4-combo button that plays a 4-match and pops the pug', async ({
+    page,
+  }) => {
+    const issues = trackIssues(page);
+    // Seed 47 has exactly one legal 4-run move: (0,1)<->(1,1).
+    await openGame(page, { seed: 47, combo4: true });
+    const before = await getState(page);
+
+    const button = page.locator('#combo4-button');
+    await expect(button).toBeVisible();
+    await expect(button).toContainText(/4-combo/i);
+    await expect(button).toHaveAccessibleName(/4-match/i);
+
+    // The pill sits fully inside the viewport, clear of the board, tappable.
+    const pill = await page.evaluate(() => {
+      const b = document.getElementById('combo4-button').getBoundingClientRect();
+      const board = document.getElementById('board').getBoundingClientRect();
+      return {
+        left: b.left,
+        top: b.top,
+        right: b.right,
+        bottom: b.bottom,
+        height: b.height,
+        boardLeft: board.left,
+        boardTop: board.top,
+        boardRight: board.right,
+        boardBottom: board.bottom,
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+        scrollW: document.documentElement.scrollWidth,
+        scrollH: document.documentElement.scrollHeight,
+      };
+    });
+    expect(pill.left).toBeGreaterThanOrEqual(0);
+    expect(pill.top).toBeGreaterThanOrEqual(0);
+    expect(pill.right).toBeLessThanOrEqual(pill.vw);
+    expect(pill.bottom).toBeLessThanOrEqual(pill.vh);
+    expect(pill.height).toBeGreaterThanOrEqual(43.95);
+    expect(pill.scrollW).toBeLessThanOrEqual(pill.vw);
+    expect(pill.scrollH).toBeLessThanOrEqual(pill.vh);
+    const overlapsBoard =
+      pill.left < pill.boardRight &&
+      pill.right > pill.boardLeft &&
+      pill.top < pill.boardBottom &&
+      pill.bottom > pill.boardTop;
+    expect(overlapsBoard, 'combo4 button must not cover board tiles').toBe(false);
+
+    await button.click();
+    const after = await waitForMove(page, before.moveId + 1);
+    expect(after.lastMove.ok).toBe(true);
+    expect(after.lastMove.source).toBe('combo4');
+    expect(after.lastMove.gained).toBeGreaterThanOrEqual(140);
+    expect(after.stats.moves).toBe(before.stats.moves + 1);
+
+    const pug = page.locator('#pug-overlay');
+    await expect(pug).toHaveClass(/is-visible/);
+    await expect(pug).toHaveAttribute('aria-hidden', 'false');
+    await expect(pug.locator('.pug-art')).toHaveAttribute('src', 'art/pug-pooping.gif');
+    expect((await getState(page)).pugVisible).toBe(true);
 
     expectClean(issues);
   });

@@ -485,7 +485,7 @@ export function hideToast() {
 let pugTimer = null;
 
 /**
- * Pop up the match-4+ pug for a few seconds, with animated WOOF bubbles.
+ * Pop up the match-4+ pug GIF for a few seconds.
  * Works in instant/reduced-motion mode too (the timeout still applies).
  * @param {{duration?: number}} [options]
  * @returns {Element|null}
@@ -497,9 +497,9 @@ export function showPug({ duration = 3200 } = {}) {
   if (pugTimer) clearTimeout(pugTimer);
   el.setAttribute('aria-hidden', 'false');
   el.classList.remove('is-visible');
-  void el.offsetWidth; // restart the pop/bark animations
+  void el.offsetWidth; // restart the `.is-visible` transition
   el.classList.add('is-visible');
-  announce('A pug pops up and barks: woof woof!');
+  announce('A cute pug pops up to celebrate a match of four.');
   pugTimer = setTimeout(
     () => {
       el.classList.remove('is-visible');

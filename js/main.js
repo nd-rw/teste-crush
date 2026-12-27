@@ -16,6 +16,8 @@
 //                  prefers-reduced-motion is honored the same way.
 //   ?debug=1       installs the read-only window.__teste snapshot hook below.
 //                  Without debug=1 nothing is exposed.
+//   ?combo4=1      reveals the on-screen "Test 4-combo" button (test helper).
+//                  In-game keys 4 / P trigger the same helper without the param.
 //
 // Debug fixtures (ONLY honored with ?debug=1; ignored in normal play)
 // ------------------------------------------------------------------
@@ -82,7 +84,7 @@ import {
 } from './session.js';
 import { getTitleVoiceState, initTitleVoice } from './audio.js';
 import { TILES } from './tiles.js';
-import { areAdjacent, findMatches, validMoves } from './engine.js';
+import { areAdjacent, findMatches, swapCells, validMoves } from './engine.js';
 import { normalizeSeed } from './rng.js';
 import {
   ANIMATION_MS,
@@ -279,6 +281,7 @@ window.addEventListener(
 );
 
 const DEBUG = params.get('debug') === '1';
+const COMBO4_MODE = params.get('combo4') === '1';
 const seedParam = params.get('seed');
 const fixedSeed =
   seedParam !== null && seedParam.trim() !== '' ? normalizeSeed(seedParam) : null;
@@ -301,6 +304,9 @@ const resumeButton = document.getElementById('resume-button');
 const pauseRestartButton = document.getElementById('pause-restart-button');
 const pauseDialog = document.getElementById('pause-dialog');
 const howDialog = document.getElementById('how-dialog');
+const combo4Button = document.getElementById('combo4-button');
+
+if (COMBO4_MODE && combo4Button) combo4Button.hidden = false;
 
 // ----- mutable orchestration state -----------------------------------------
 /** @type {ReturnType<typeof createSession>|null} */
@@ -595,6 +601,47 @@ function attemptSwap(a, b, source = 'tap') {
 
   // In instant mode resolveMove completes synchronously (no await yields).
   void resolveMove({ gen, events, a: copyCoord(a), b: copyCoord(b), bestBefore, lastMoveRef: moveRef });
+  return true;
+}
+
+/**
+ * Find the first legal swap that would create a run of 4 or more equal tiles.
+ * Pure probe: each candidate swaps a cloned board, never mutating `board`.
+ * @param {(number|null)[][]} board
+ * @returns {{a: {row:number,col:number}, b: {row:number,col:number}}|null}
+ */
+function findFourRunMove(board) {
+  if (!Array.isArray(board)) return null;
+  let moves;
+  try {
+    moves = validMoves(board);
+  } catch {
+    return null;
+  }
+  for (const move of moves) {
+    const clone = board.map((row) => row.slice());
+    swapCells(clone, move.a, move.b);
+    const hasFour = findMatches(clone).some(
+      (run) => (run.length ?? run.cells?.length ?? 0) >= 4,
+    );
+    if (hasFour) return { a: move.a, b: move.b };
+  }
+  return null;
+}
+
+/**
+ * Test/easy 4-combo trigger: play the first legal swap that creates a 4+ run
+ * through the real swap path (so scoring/cascades and the pug pop-up happen
+ * naturally). If the current board has no 4+ run move, preview the pug
+ * pop-up without touching the board or score.
+ * @param {string} [source] debug `lastMove.source` label ('combo4' | 'key')
+ * @returns {boolean} true when a swap started or the pug preview was shown
+ */
+function triggerComboFour(source = 'combo4') {
+  if (currentScreen() !== 'game' || !session || !canInteract()) return false;
+  const move = findFourRunMove(session.board);
+  if (move) return attemptSwap(move.a, move.b, source);
+  showPug();
   return true;
 }
 
@@ -1003,6 +1050,22 @@ if (pauseDialog) {
   });
 }
 if (howDialog) howDialog.addEventListener('close', onBlockingDialogClosed);
+
+if (combo4Button) {
+  combo4Button.addEventListener('click', () => {
+    triggerComboFour('combo4');
+  });
+}
+
+// In-game test shortcut: 4 or P triggers the same helper as the test button.
+window.addEventListener('keydown', (event) => {
+  if (event.defaultPrevented || event.repeat) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (currentScreen() !== 'game') return;
+  const key = typeof event.key === 'string' ? event.key : '';
+  if (key !== '4' && key.toLowerCase() !== 'p') return;
+  if (triggerComboFour('key')) event.preventDefault();
+});
 
 // ---------------------------------------------------------------------------
 // Read-only debug hook (?debug=1 only)

@@ -121,13 +121,14 @@ export async function installTestAudioShim(page, browserName) {
   });
 }
 
-export function gameUrl({ seed = SEED, motion = 'off', debug = true, fixture, board } = {}) {
+export function gameUrl({ seed = SEED, motion = 'off', debug = true, fixture, board, combo4 = false } = {}) {
   const params = new URLSearchParams();
   if (seed !== null && seed !== undefined) params.set('seed', String(seed));
   if (motion) params.set('motion', motion);
   if (debug) params.set('debug', '1');
   if (fixture) params.set('fixture', fixture);
   if (board) params.set('board', board);
+  if (combo4) params.set('combo4', '1');
   return `/?${params.toString()}`;
 }
 
@@ -174,9 +175,9 @@ export async function waitForMove(page, expectedMoveId) {
  */
 export async function openGame(
   page,
-  { seed = SEED, motion = 'off', debug = true, fixture, board, waitIdle = true } = {},
+  { seed = SEED, motion = 'off', debug = true, fixture, board, combo4 = false, waitIdle = true } = {},
 ) {
-  await page.goto(gameUrl({ seed, motion, debug, fixture, board }));
+  await page.goto(gameUrl({ seed, motion, debug, fixture, board, combo4 }));
   await waitForAssetsReady(page);
   if (debug) {
     await page.waitForFunction(() => window.__teste.getState().screen === 'title');
