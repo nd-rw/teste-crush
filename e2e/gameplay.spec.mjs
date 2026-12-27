@@ -1,0 +1,470 @@
+import { test, expect } from '@playwright/test';
+import {
+  SEED,
+  trackIssues,
+  expectClean,
+  openGame,
+  getState,
+  waitForIdle,
+  waitForMove,
+  tileLocator,
+  tapTile,
+  findLegalTapSwap,
+  findInvalidAdjacentSwap,
+  playValidTapMove,
+  dragSwap,
+  readBoardDom,
+  waitForAssetsReady,
+} from './helpers.mjs';
+
+function findAnyMatch(board) {
+  const rows = board.length;
+  const cols = board[0].length;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c <= cols - 3; c++) {
+      const v = board[r][c];
+      if (v !== null && v === board[r][c + 1] && v === board[r][c + 2]) return true;
+    }
+  }
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r <= rows - 3; r++) {
+      const v = board[r][c];
+      if (v !== null && v === board[r + 1][c] && v === board[r + 2][c]) return true;
+    }
+  }
+  return false;
+}
+
+async function assertStableBoard(page, state, label = '') {
+  expect(findAnyMatch(state.board), `${label} board has no pending matches`).toBe(false);
+  expect(state.legalMoves.length, `${label} board has at least one legal move`).toBeGreaterThan(0);
+  expect(state.busy, `${label} not busy`).toBe(false);
+  const domBoard = await readBoardDom(page);
+  expect(domBoard, `${label} DOM board matches session board`).toEqual(state.board);
+}
+
+/** Dispatch real PointerEvents at a tile to prove paused dialogs block input. */
+async function tryPointerTapOnTile(page, coord) {
+  await page.evaluate(({ row, col }) => {
+    const tile = document.querySelector(
+      `#board .tile[data-row="${row}"][data-col="${col}"]`,
+    );
+    if (!tile) throw new Error('tile missing');
+    const r = tile.getBoundingClientRect();
+    const init = {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      pointerId: 17,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+      buttons: 1,
+      clientX: r.left + r.width / 2,
+      clientY: r.top + r.height / 2,
+    };
+    tile.dispatchEvent(new PointerEvent('pointerdown', init));
+    window.dispatchEvent(new PointerEvent('pointerup', { ...init, buttons: 0 }));
+    tile.click();
+  }, coord);
+}
+
+test.describe('gameplay', () => {
+  test('seeded board renders 64 square tiles matching session state', async ({ page }) => {
+    const issues = trackIssues(page);
+    await openGame(page);
+    const state = await getState(page);
+
+    expect(state.screen).toBe('game');
+    expect(state.configuredSeed).toBe(SEED);
+    expect(state.seed).toBe(SEED);
+    expect(state.stats).toMatchObject({ score: 0, moves: 0 });
+    expect(state.board).toHaveLength(8);
+    expect(state.board.every((row) => row.length === 8)).toBe(true);
+    expect(state.board.flat().every((v) => Number.isInteger(v) && v >= 0 && v <= 5)).toBe(true);
+    expect(findAnyMatch(state.board)).toBe(false);
+    expect(state.legalMoves.length).toBeGreaterThan(0);
+    expect(state.lastMove).toBeNull();
+    expect(state.busy).toBe(false);
+
+    const dom = await page.evaluate(() => {
+      const tiles = [...document.querySelectorAll('#board .tile[data-row][data-col][data-value]')];
+      return tiles.map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          row: Number(el.dataset.row),
+          col: Number(el.dataset.col),
+          value: Number(el.dataset.value),
+          width: r.width,
+          height: r.height,
+        };
+      });
+    });
+    expect(dom).toHaveLength(64);
+    expect(new Set(dom.map((t) => `${t.row},${t.col}`)).size).toBe(64);
+    for (const tile of dom) {
+      expect(Math.abs(tile.width - tile.height), `tile ${tile.row},${tile.col} square`).toBeLessThanOrEqual(1.2);
+      expect(tile.width).toBeGreaterThan(0);
+    }
+    expect(await readBoardDom(page)).toEqual(state.board);
+    expect(await page.locator('#score').textContent()).toBe('0');
+    expect(await page.locator('#moves').textContent()).toBe('0');
+    expect(await page.locator('#cascade').textContent()).toBe('×1');
+
+    expectClean(issues);
+  });
+
+  test('tap-select then tap-adjacent swaps legally, scores lastMove.gained, and resolves stably', async ({
+    page,
+  }, testInfo) => {
+    const issues = trackIssues(page);
+    const hasTouch = Boolean(testInfo.project.use.hasTouch);
+    await openGame(page);
+
+    const before = await getState(page);
+    const { a, b } = findLegalTapSwap(before);
+    const nextId = before.moveId + 1;
+
+    await tapTile(page, a, hasTouch);
+    await expect(tileLocator(page, a)).toHaveClass(/is-selected/);
+    await expect(tileLocator(page, a)).toHaveAttribute('aria-pressed', 'true');
+    await tapTile(page, b, hasTouch);
+
+    const after = await waitForMove(page, nextId);
+    const last = after.lastMove;
+    expect(last.id).toBe(nextId);
+    expect(last.ok).toBe(true);
+    expect(last.source).toBe('tap');
+    expect(last.a).toEqual(a);
+    expect(last.b).toEqual(b);
+    expect(last.finished).toBe(true);
+    expect(last.gained).toBeGreaterThan(0);
+    expect(last.cascades).toBeGreaterThanOrEqual(1);
+    expect(last.eventTypes[0]).toBe('swap');
+    expect(last.eventTypes).toContain('match');
+    expect(last.eventTypes).toContain('cascade-end');
+    expect(last.eventTypes).toContain('score');
+
+    expect(after.stats.score).toBe(before.stats.score + last.gained);
+    expect(after.stats.moves).toBe(before.stats.moves + 1);
+    expect(last.score).toBe(after.stats.score);
+    expect(last.moves).toBe(after.stats.moves);
+    expect(after.stats.best).toBe(Math.max(before.stats.best, after.stats.score));
+
+    await expect(page.locator('#score')).toHaveText(String(after.stats.score));
+    await expect(page.locator('#best-score')).toHaveText(String(after.stats.best));
+    await expect(page.locator('#moves')).toHaveText(String(after.stats.moves));
+    await expect(page.locator('#cascade')).toHaveText('×1');
+    await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'false');
+
+    await assertStableBoard(page, after, 'after tap swap');
+    expectClean(issues);
+  });
+
+  test('drag/swipe pointer gesture performs valid swaps', async ({ page }) => {
+    const issues = trackIssues(page);
+    await openGame(page);
+
+    let before = await getState(page);
+    for (let i = 0; i < 2; i++) {
+      const move = findLegalTapSwap(before);
+      const nextId = before.moveId + 1;
+      await dragSwap(page, move.a, move.b);
+      const after = await waitForMove(page, nextId);
+
+      expect(after.lastMove.ok, `swipe ${i + 1} ok`).toBe(true);
+      expect(after.lastMove.source, `swipe ${i + 1} source`).toBe('swipe');
+      expect(after.lastMove.a, `swipe ${i + 1} a`).toEqual(move.a);
+      expect(after.lastMove.b, `swipe ${i + 1} b`).toEqual(move.b);
+      expect(after.lastMove.finished).toBe(true);
+      expect(after.lastMove.gained).toBeGreaterThan(0);
+      expect(after.stats.score).toBe(before.stats.score + after.lastMove.gained);
+      expect(after.stats.moves).toBe(before.stats.moves + 1);
+      await expect(page.locator('#score')).toHaveText(String(after.stats.score));
+      await expect(page.locator('#moves')).toHaveText(String(after.stats.moves));
+      await assertStableBoard(page, after, `after swipe ${i + 1}`);
+      before = after;
+    }
+
+    expectClean(issues);
+  });
+
+  test('invalid swap gets .is-invalid feedback, reverts, and consumes nothing', async ({
+    page,
+  }, testInfo) => {
+    const issues = trackIssues(page);
+    const hasTouch = Boolean(testInfo.project.use.hasTouch);
+    await openGame(page);
+
+    const before = await getState(page);
+    const { a, b } = findInvalidAdjacentSwap(before);
+    const nextId = before.moveId + 1;
+
+    await tapTile(page, a, hasTouch);
+    await expect(tileLocator(page, a)).toHaveClass(/is-selected/);
+    await tapTile(page, b, hasTouch);
+
+    const after = await waitForMove(page, nextId);
+    expect(after.lastMove.id).toBe(nextId);
+    expect(after.lastMove.ok).toBe(false);
+    expect(after.lastMove.finished).toBe(true);
+    expect(after.lastMove.source).toBe('tap');
+    expect(after.lastMove.a).toEqual(a);
+    expect(after.lastMove.b).toEqual(b);
+    expect(after.lastMove.gained).toBe(0);
+    expect(after.lastMove.cascades).toBe(0);
+    expect(after.lastMove.eventTypes).toEqual(['revert']);
+    expect(after.lastEvent).toBe('revert');
+
+    // Both tiles visibly carry the invalid-swap feedback class.
+    await expect(tileLocator(page, a)).toHaveClass(/is-invalid/);
+    await expect(tileLocator(page, b)).toHaveClass(/is-invalid/);
+
+    // Nothing changed: board, score, moves, legal moves and HUD are untouched.
+    expect(after.board).toEqual(before.board);
+    expect(after.stats.score).toBe(before.stats.score);
+    expect(after.stats.score).toBe(0);
+    expect(after.stats.moves).toBe(before.stats.moves);
+    expect(after.stats.moves).toBe(0);
+    expect(after.legalMoves.length).toBe(before.legalMoves.length);
+    expect(after.busy).toBe(false);
+    await expect(page.locator('#score')).toHaveText('0');
+    await expect(page.locator('#moves')).toHaveText('0');
+    expect(await readBoardDom(page)).toEqual(before.board);
+
+    expectClean(issues);
+  });
+
+  test('dead fixture auto-reshuffles with toast and becomes playable', async ({
+    page,
+  }, testInfo) => {
+    const issues = trackIssues(page);
+    const hasTouch = Boolean(testInfo.project.use.hasTouch);
+    await openGame(page, { fixture: 'dead' });
+
+    // Toast visible immediately with the friendly reshuffle message.
+    const toast = page.locator('#toast');
+    await expect(toast).toBeVisible();
+    await expect(toast).toHaveClass(/is-visible/);
+    await expect(toast).toHaveAttribute('data-tone', 'shuffle');
+    await expect(toast).toHaveAttribute('aria-hidden', 'false');
+    await expect(toast).toContainText(/shuffl/i);
+
+    const state = await getState(page);
+    expect(state.fixture).toBe('dead');
+    expect(state.screen).toBe('game');
+    expect(state.busy).toBe(false);
+    expect(state.lastEvent).toBe('reshuffle');
+    expect(state.legalMoves.length).toBeGreaterThan(0);
+    expect(findAnyMatch(state.board)).toBe(false);
+    expect(state.stats).toMatchObject({ score: 0, moves: 0 });
+    expect(await readBoardDom(page)).toEqual(state.board);
+
+    // Playable again: a legal swap resolves normally.
+    const { before, after } = await playValidTapMove(page, hasTouch);
+    expect(after.lastMove.ok).toBe(true);
+    expect(after.lastMove.finished).toBe(true);
+    expect(after.stats.score).toBe(before.stats.score + after.lastMove.gained);
+    expect(after.stats.score).toBeGreaterThan(0);
+    expect(after.stats.moves).toBe(1);
+    await expect(page.locator('#score')).toHaveText(String(after.stats.score));
+    await assertStableBoard(page, after, 'after dead-fixture reshuffle move');
+
+    expectClean(issues);
+  });
+
+  test('pause and how-to-play dialogs block input and resume cleanly', async ({
+    page,
+  }, testInfo) => {
+    const issues = trackIssues(page);
+    const hasTouch = Boolean(testInfo.project.use.hasTouch);
+    await openGame(page);
+
+    const initial = await getState(page);
+    const probe = findLegalTapSwap(initial).a;
+
+    // --- Pause dialog ------------------------------------------------------
+    await page.locator('#pause-button').click();
+    await expect(page.locator('#pause-dialog')).toBeVisible();
+    await expect
+      .poll(async () => {
+        const s = await getState(page);
+        return { paused: s.paused, dialogOpen: s.dialogOpen };
+      })
+      .toEqual({ paused: true, dialogOpen: true });
+
+    await tryPointerTapOnTile(page, probe);
+    const whilePaused = await getState(page);
+    expect(whilePaused.paused).toBe(true);
+    expect(whilePaused.dialogOpen).toBe(true);
+    expect(whilePaused.moveId).toBe(initial.moveId);
+    expect(whilePaused.board).toEqual(initial.board);
+    expect(whilePaused.stats.moves).toBe(0);
+    await expect(tileLocator(page, probe)).not.toHaveClass(/is-selected/);
+    await expect(page.locator('#pause-dialog')).toBeVisible();
+
+    await page.locator('#resume-button').click();
+    await expect(page.locator('#pause-dialog')).toBeHidden();
+    await expect
+      .poll(async () => {
+        const s = await getState(page);
+        return { paused: s.paused, dialogOpen: s.dialogOpen };
+      })
+      .toEqual({ paused: false, dialogOpen: false });
+
+    const afterResumeMove = await playValidTapMove(page, hasTouch);
+    expect(afterResumeMove.after.lastMove.ok).toBe(true);
+    expect(afterResumeMove.after.stats.moves).toBe(1);
+    expect(afterResumeMove.after.stats.score).toBeGreaterThan(0);
+
+    // --- How-to-play dialog ------------------------------------------------
+    const beforeHow = afterResumeMove.after;
+    await page.locator('#how-button').click();
+    await expect(page.locator('#how-dialog')).toBeVisible();
+    await expect
+      .poll(async () => {
+        const s = await getState(page);
+        return { paused: s.paused, dialogOpen: s.dialogOpen };
+      })
+      .toEqual({ paused: true, dialogOpen: true });
+    await expect(page.locator('#how-dialog .legend-grid--detail .legend-item')).toHaveCount(6);
+
+    await tryPointerTapOnTile(page, findLegalTapSwap(beforeHow).a);
+    const whileHow = await getState(page);
+    expect(whileHow.dialogOpen).toBe(true);
+    expect(whileHow.moveId).toBe(beforeHow.moveId);
+    expect(whileHow.board).toEqual(beforeHow.board);
+    expect(whileHow.stats.moves).toBe(beforeHow.stats.moves);
+    await expect(page.locator('#how-dialog')).toBeVisible();
+
+    await page.locator('#how-close-button').click();
+    await expect(page.locator('#how-dialog')).toBeHidden();
+    await expect
+      .poll(async () => {
+        const s = await getState(page);
+        return { paused: s.paused, dialogOpen: s.dialogOpen };
+      })
+      .toEqual({ paused: false, dialogOpen: false });
+
+    const afterHowMove = await playValidTapMove(page, hasTouch);
+    expect(afterHowMove.after.lastMove.ok).toBe(true);
+    expect(afterHowMove.after.stats.moves).toBe(2);
+    await assertStableBoard(page, afterHowMove.after, 'after dialogs');
+
+    expectClean(issues);
+  });
+
+  test('best score persists after a page reload', async ({ page }, testInfo) => {
+    const issues = trackIssues(page);
+    const hasTouch = Boolean(testInfo.project.use.hasTouch);
+    await openGame(page);
+
+    const initial = await getState(page);
+    expect(initial.stats.best).toBe(0);
+
+    const { after } = await playValidTapMove(page, hasTouch);
+    const best = after.stats.best;
+    expect(best).toBeGreaterThan(0);
+    expect(best).toBe(Math.max(initial.stats.best, after.stats.score));
+    await expect(page.locator('#best-score')).toHaveText(String(best));
+    expect(
+      await page.evaluate(() => window.localStorage.getItem('teste-crush.best')),
+    ).toBe(String(best));
+
+    await page.reload();
+    await waitForAssetsReady(page);
+    await expect(page.locator('#title-screen')).toBeVisible();
+    await expect(page.locator('#play-button')).toBeVisible();
+    const titleState = await getState(page);
+    expect(titleState.screen).toBe('title');
+
+    await page.locator('#play-button').click();
+    await expect(page.locator('#game-screen')).toBeVisible();
+    await expect(page.locator('#board .tile')).toHaveCount(64);
+    await page.waitForFunction(() => {
+      const s = window.__teste.getState();
+      return s.screen === 'game' && !s.busy;
+    });
+
+    const reloaded = await getState(page);
+    expect(reloaded.stats.score).toBe(0);
+    expect(reloaded.stats.moves).toBe(0);
+    expect(reloaded.stats.best).toBe(best);
+    expect(reloaded.board).toEqual(initial.board);
+    await expect(page.locator('#score')).toHaveText('0');
+    await expect(page.locator('#best-score')).toHaveText(String(best));
+    await expect(page.locator('#moves')).toHaveText('0');
+
+    expectClean(issues);
+  });
+
+  test('restart button and pause-restart start a fresh board while keeping best', async ({
+    page,
+  }, testInfo) => {
+    const issues = trackIssues(page);
+    const hasTouch = Boolean(testInfo.project.use.hasTouch);
+    await openGame(page);
+
+    const initial = await getState(page);
+    const gen0 = initial.generation;
+
+    const firstMove = await playValidTapMove(page, hasTouch);
+    const best = firstMove.after.stats.best;
+    expect(firstMove.after.stats.score).toBeGreaterThan(0);
+    expect(firstMove.after.stats.moves).toBe(1);
+
+    // --- Restart button ----------------------------------------------------
+    await page.locator('#restart-button').click();
+    await page.waitForFunction(
+      (gen) => {
+        const s = window.__teste.getState();
+        return s.generation === gen && s.screen === 'game' && !s.busy && s.stats.moves === 0;
+      },
+      gen0 + 1,
+    );
+    const restarted = await getState(page);
+    expect(restarted.generation).toBe(gen0 + 1);
+    expect(restarted.stats.score).toBe(0);
+    expect(restarted.stats.moves).toBe(0);
+    expect(restarted.stats.best).toBe(best);
+    expect(restarted.board).toEqual(initial.board);
+    expect(restarted.lastMove).toBeNull();
+    expect(restarted.seed).toBe(initial.seed);
+    await expect(page.locator('#score')).toHaveText('0');
+    await expect(page.locator('#moves')).toHaveText('0');
+    await expect(page.locator('#best-score')).toHaveText(String(best));
+    await expect(page.locator('#cascade')).toHaveText('×1');
+    expect(await readBoardDom(page)).toEqual(initial.board);
+
+    // --- Pause → Restart game ---------------------------------------------
+    const secondMove = await playValidTapMove(page, hasTouch);
+    expect(secondMove.after.stats.moves).toBe(1);
+    expect(secondMove.after.stats.score).toBeGreaterThan(0);
+
+    await page.locator('#pause-button').click();
+    await expect(page.locator('#pause-dialog')).toBeVisible();
+    await page.locator('#pause-restart-button').click();
+    await expect(page.locator('#pause-dialog')).toBeHidden();
+    await page.waitForFunction(
+      (gen) => {
+        const s = window.__teste.getState();
+        return s.generation === gen && s.screen === 'game' && !s.busy && s.stats.moves === 0;
+      },
+      gen0 + 2,
+    );
+    const restarted2 = await getState(page);
+    expect(restarted2.generation).toBe(gen0 + 2);
+    expect(restarted2.paused).toBe(false);
+    expect(restarted2.dialogOpen).toBe(false);
+    expect(restarted2.stats.score).toBe(0);
+    expect(restarted2.stats.moves).toBe(0);
+    expect(restarted2.stats.best).toBeGreaterThanOrEqual(best);
+    expect(restarted2.board).toEqual(initial.board);
+    expect(restarted2.lastMove).toBeNull();
+    await expect(page.locator('#score')).toHaveText('0');
+    await expect(page.locator('#moves')).toHaveText('0');
+    await waitForIdle(page);
+
+    expectClean(issues);
+  });
+});
