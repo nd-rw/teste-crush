@@ -12,7 +12,7 @@ Last updated: 2026-12-27. This file is the quickest way for a future agent to pi
   - `main` = full source, tests, tools, preview, audio takes and docs (this local repo's `origin`).
   - `gh-pages` = clean runtime-only deployed build served at **https://nd-rw.github.io/teste-crush/**.
   - There is also an older private backup repo `nd-rw/teste-crush-source` from the initial push; it can be deleted once no longer wanted.
-- **Current local commit:** `2689698 feat: match-4 pug pop-up, title voice, LAN server and faster loads` (verify with `git log -1`).
+- **Current local commit:** see `git log -1` (local changes not pushed/deployed).
 - **Latest tests:** **126 unit tests** (`node --test "tests/*.test.mjs"`) and **96 Playwright e2e tests** (16 tests × 6 viewport projects) are green.
 
 ## 2. User preferences / working rules
@@ -21,7 +21,7 @@ Last updated: 2026-12-27. This file is the quickest way for a future agent to pi
 - **DeepSeek V4.1 Flash 1214** (`opencode-go/deepseek-v4.1-flash`) is the agreed **implementation lead/subagent**; lead agent coordinates, verifies, and reviews. Agent configs: `.opencode/agents/lead.md`, `.opencode/agents/worker.md`, `opencode.jsonc`.
 - **Existing sprites and logo are approved and should not be refactored or regenerated.** New art should be additive. `AGENTS.md` has the art rules (base refs, cast, chroma green, approval before image generation).
 - Do not add scope beyond what is asked; the user prefers shipping, testing, and deploying cleanly.
-- The user asked for a **match-4+ pug pop-up** feature and the clean **“teste crush!” Cartesia Helpful Woman** title voice. Both are live on GitHub Pages. Locally, the pug pop-up now uses the user-supplied `art/pug-pooping.gif` (640×360, 30 frames, 3.0s loop) centered at ~40vw; the earlier hand-coded SVG + WOOF bubbles were removed (pending redeploy).
+- The user asked for a **match-4+ pug pop-up** feature and the clean **“teste crush!” Cartesia Helpful Woman** title voice. Both are live on GitHub Pages. Locally, the pug pop-up uses the user-supplied animation converted to a transparent animated WebP, `art/pug-pooping.webp` (640×360, 30 frames, 10fps = 3.0s loop, ~443KB, RGBA alpha, ground shadow replaced by CSS `drop-shadow`) centered at ~40vw; the original `art/pug-pooping.gif` stays in the repo only as the source archive (not referenced at runtime / not deployed). The earlier hand-coded SVG + WOOF bubbles were removed (pending redeploy).
 - **Bloodshot / WSL side quest:** The user wants to install Bloodshot by Anomaly (OpenCode team). See §10; the installed binary does not run on Ubuntu 22.04 and WSL upgrade/Bloodshot setup is pending.
 
 ## 3. Commands
@@ -59,7 +59,7 @@ sudo npx playwright install-deps webkit chromium    # fresh Linux machine
 - Controls: Pause, Restart, How to play; How dialog shows six-buddy legend; pause/restart invalidate stale async move resolution via a generation token.
 - **Animations:** DOM tiles positioned by CSS `--row`/`--col` transforms; WAAPI/CSS only for swap/revert/high-five/fall/spawn/reshuffle; no continuous rAF. Durations: swap 150ms, revert 240ms, highFive 420ms, fall 230ms, spawn 260ms, reshuffle 420ms.
 - **Generated VFX/merged poses:** `playHighFive()` spawns generated VFX stickers and merged buddy overlays in `#fx-layer` inside `.board-frame`; hidden in `motion=off`.
-- **Match 4+ pug:** if any `match` event run has `length >= 4`, `showPug()` displays `#pug-overlay` with `art/pug-pooping.gif` (640×360, 30 frames, 3.0s loop, user-supplied bytes unchanged) centered via CSS grid at `width: min(40vw, 71vh, 640px)`, 16:9 aspect. No WOOF bubbles and no extra pop/bounce keyframes — the GIF animates itself. It shows for **3200ms**, then auto-hides; it does not block input, and Restart hides it. `showPug`/`hidePug`/`isPugVisible` live in `js/ui.js`; overlay markup is in `index.html`. Deterministic e2e fixture: **seed 47**, swap `(0,1) ↔ (1,1)` creates a horizontal run of 4 (score 140).
+- **Match 4+ pug:** if any `match` event run has `length >= 4`, `showPug()` displays `#pug-overlay` with `art/pug-pooping.webp` (transparent animated WebP, 640×360, 30 frames, 10fps = 3.0s infinite loop, ~443KB RGBA; built from the user-supplied GIF with macOS Vision foreground masks + a poop-crop merge pass + checkerboard edge un-mixing; baked ground shadow removed and replaced by a CSS `filter: drop-shadow(0 10px 14px rgba(90, 45, 75, 0.28))` on `.pug-art`) centered via CSS grid at `width: min(40vw, 71vh, 640px)`, 16:9 aspect. No WOOF bubbles and no extra pop/bounce keyframes — the WebP animates itself. It shows for **3200ms**, then auto-hides; it does not block input, and Restart hides it. `showPug`/`hidePug`/`isPugVisible` live in `js/ui.js`; overlay markup is in `index.html`. Deterministic e2e fixture: **seed 47**, swap `(0,1) ↔ (1,1)` creates a horizontal run of 4 (score 140); the pug e2e test also asserts the loaded image's top-left pixel alpha is `0` (transparency guard).
 - **4-combo test trigger:** `?combo4=1` reveals the fixed top-right `#combo4-button.combo4-test` (“Test 4-combo”) pill during play. Clicking it calls `triggerComboFour('combo4')`: it finds the first legal swap on the current board that creates a 4+ run (`validMoves` + probe `swapCells`/`findMatches` on a cloned board) and plays it through the normal `attemptSwap` path (real scoring/cascades/pug pop-up, `lastMove.source === 'combo4'`). If no 4+ run move exists it just previews `showPug()` without changing board or score. In-game keyboard `4` or `P` (no Ctrl/Meta/Alt, not auto-repeat) triggers the same helper with source `'key'`, even without the URL param. Acts only in game when not busy/paused/dialog-open; the button stays `hidden` without `?combo4=1`.
 - **Title voice:** `audio/title-voice.mp3` is 0.757s, mono 44.1kHz MP3, Cartesia `sonic-3` voice `helpful woman`, plain text `teste crush!`, no dragged-out word, leading/trailing silence trimmed + loudness normalized with FFmpeg. Played once per page load on the first pointer/keyboard gesture while on the title screen, created lazily in `js/audio.js` (`new Audio()` only on gesture) to avoid slowing page load / crashing WebKit tests. Title footnote and How-to-play note say AI-generated voice. Title screen has no other sound; pug is visual-only (no bark audio yet).
 
@@ -104,7 +104,7 @@ PLAN.md / README.md / AGENTS.md / progress.json / progress.html
 - Screens: `#title-screen`, `#game-screen`; board `#board` (64 `button.tile[data-row][data-col][data-value]`), effects `#fx-layer`.
 - HUD: `#score`, `#best-score`, `#cascade` (formatted `×N`), `#moves`, `#buddy-legend`.
 - Actions/dialogs: `#play-button`, `#how-to-play-button`, `#how-button`, `#pause-button`, `#restart-button`, `#pause-dialog`, `#resume-button`, `#pause-restart-button`, `#how-dialog`, `#how-close-button`.
-- Pug: `#pug-overlay` / `.is-visible` / `aria-hidden`; `.pug-art` (GIF, no bark spans). Test trigger: `#combo4-button.combo4-test` (hidden unless `?combo4=1`).
+- Pug: `#pug-overlay` / `.is-visible` / `aria-hidden`; `.pug-art` (transparent animated WebP with CSS drop-shadow, no bark spans). Test trigger: `#combo4-button.combo4-test` (hidden unless `?combo4=1`).
 - Voice: dynamic `#title-voice` only after first title gesture (`js/audio.js`); play event: `teste:voiceplay`.
 - HUD icons use generated files `art/icons/{score,best,cascade,moves,pause,restart,help}.png`; `sparkle.png`/`shuffle.png` exist unused.
 
@@ -139,7 +139,8 @@ Additive batch generated with **Nano Banana 3 High** (`opencode/gemini-nano-bana
 - `tools/slice_sheet.py` was written for keying/slicing (stronger multi-pass despill radius 4 than `key_green.py`, `--drop-small` removes detached sparkle dust for merged poses). `ffmpeg` is required; no Pillow/numpy installed.
 - `art/logo.webp` — 720px-wide WebP optimized from `refs/logo-reference.png` (1.1MB → ~64KB).
 - `art/title-art.jpg` — ffmpeg q2 optimized 1344×756 from `title/teste-crush-title-v2.jpg` (773KB → ~256KB).
-- `art/pug-pooping.gif` — user-supplied 640×360, 30-frame, 3.0s-loop pug GIF moved unchanged from repo root `pug_pooping.gif` for the match-4+ pop-up (baked-in checkerboard bg; no generation, re-encode or optimization). `art/pug.svg` was deleted.
+- `art/pug-pooping.webp` — runtime match-4+ pug animation: transparent animated WebP, 640×360, 30 frames at 10fps (3.0s infinite loop), RGBA 8-bit alpha, ~443KB. Built from the user-supplied GIF by the lead: macOS Vision foreground masks for the pug + a second Vision pass for the poop crop (frames 11–29) merged in, edge un-mixing against the baked checkerboard to remove green/checker fringes, baked ground shadow removed; verified transparent on dark `#24244a` and light `#ffe6f1`. Centered via CSS at 40vw with `filter: drop-shadow(0 10px 14px rgba(90, 45, 75, 0.28))` on `.pug-art`.
+- `art/pug-pooping.gif` — original user-supplied 640×360, 30-frame, 3.0s-loop pug GIF, kept in the repo **only as the source archive** (not referenced at runtime and not deployed to `gh-pages`). `art/pug.svg` was deleted.
 - `preview/` gallery holds captured title/gameplay screenshots for all six viewports and two WebM videos (`preview/capture.mjs`, `preview/record.mjs`); regenerate with `node preview/capture.mjs` and `node preview/record.mjs both`. Note the preview scripts are untracked? No — `preview/` is committed; they use Chromium with mobile emulation and `?seed=42&motion=off&debug=1` (stills) or motion-on for videos. `preview/screenshots/play-*.png` currently show score 1530/moves 3 from a deterministic 3-move sequence.
 
 ## 9. Audio / OpenCode TTS notes
@@ -150,7 +151,7 @@ Additive batch generated with **Nano Banana 3 High** (`opencode/gemini-nano-bana
 - **Final chosen take:** user explicitly picked Cartesia `sonic-3`, voice `helpful woman`, plain input `teste crush!` (no stretched word, no added silence). Raw: `audio/takes/sonic-helpful-clean-raw.mp3`; processed: `audio/takes/sonic-helpful-clean.mp3` and `audio/title-voice.mp3` (0.757551s, 12.6KB). Processing used ffmpeg `loudnorm=I=-16:TP=-1.5:LRA=7` + tri/cap silence only; no stretched TTS text.
 - Shortened other takes for audition were made by `silenceremove` + reverse-trim + loudnorm (bash/ffmpeg, not the voice model).
 - TTS song/voice disclosure: user-visible note on title footnote/dialog says AI title voice.
-- Pug is **visual-only** (no bark audio; the GIF replaced the SVG/WOOF bubbles); if adding audio, reuse lazy-audio/gesture approach and remember WebKit test shim.
+- Pug is **visual-only** (no bark audio; the WebP animation replaced the SVG/WOOF bubbles); if adding audio, reuse lazy-audio/gesture approach and remember WebKit test shim.
 
 ## 10. Deployment & server / environment
 
@@ -169,7 +170,7 @@ Additive batch generated with **Nano Banana 3 High** (`opencode/gemini-nano-bana
 
 - Vercel was **not** installed/authenticated in WSL; GitHub CLI `gh` is authenticated as `nd-rw` (token scopes include repo, `admin:public_key`; HTTPS push worked).
 - Created public repo **https://github.com/nd-rw/teste-crush**. Initially it held only the runtime build on `main`; it now holds the full source on `main` and the deployed build on **`gh-pages`**. **GitHub Pages source = `gh-pages` branch root**, still live at **https://nd-rw.github.io/teste-crush/**.
-- Last deployed commit on `gh-pages` (before the GIF swap): `ddee3f8` "Add match-4 pug pop-up, title voice, and faster loading" (built; live page at that time had `pug-overlay`, old `/art/pug.svg`, `/audio/title-voice.mp3` 200/0.757551s; Playwright seed 47 verified the old SVG pug, score 140, no errors). Redeploy with the recipe below when wanted — it now copies `art/pug-pooping.gif` instead of `art/pug.svg`. New local commit not yet deployed at time of writing.
+- Last deployed commit on `gh-pages` (before the pug asset swaps): `ddee3f8` "Add match-4 pug pop-up, title voice, and faster loading" (built; live page at that time had `pug-overlay`, old `/art/pug.svg`, `/audio/title-voice.mp3` 200/0.757551s; Playwright seed 47 verified the old SVG pug, score 140, no errors). Redeploy with the recipe below when wanted — it now copies the transparent `art/pug-pooping.webp` (not the original `art/pug-pooping.gif` or the old `art/pug.svg`). New local commit not yet deployed at time of writing.
 - Local `origin` is `git@github.com:nd-rw/teste-crush.git`; local `main` tracks `origin/main`.
 - **Push source changes:** normal `git add ... && git commit ... && git push origin main`.
 - **To redeploy after changes (when `npm test` is green):**
@@ -184,7 +185,7 @@ Additive batch generated with **Nano Banana 3 High** (`opencode/gemini-nano-bana
   cp sprites/tile-0-0_256.png sprites/tile-0-1_256.png sprites/tile-0-2_256.png \
      sprites/tile-1-0_256.png sprites/tile-1-1_256.png sprites/tile-1-2_256.png dist/sprites/
   cp art/logo.webp art/title-art.jpg art/bg-landscape.jpg art/bg-portrait.jpg \
-     art/title-bg-portrait.jpg art/side-panel.jpg art/pug-pooping.gif dist/art/
+     art/title-bg-portrait.jpg art/side-panel.jpg art/pug-pooping.webp dist/art/
   cp art/icons/*.png dist/art/icons/
   cp art/vfx/*.png dist/art/vfx/
   cp art/merged/*.png dist/art/merged/

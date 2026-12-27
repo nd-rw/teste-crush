@@ -473,7 +473,7 @@ test.describe('gameplay', () => {
     expectClean(issues);
   });
 
-  test('a match of 4 or more shows the centered pug GIF for a few seconds', async ({
+  test('a match of 4 or more shows the centered transparent pug WebP for a few seconds', async ({
     page,
   }, testInfo) => {
     const issues = trackIssues(page);
@@ -496,28 +496,48 @@ test.describe('gameplay', () => {
     await expect(pug).toHaveClass(/is-visible/);
     await expect(pug).toHaveAttribute('aria-hidden', 'false');
     const pugArt = pug.locator('.pug-art');
-    await expect(pugArt).toHaveAttribute('src', 'art/pug-pooping.gif');
+    await expect(pugArt).toHaveAttribute('src', 'art/pug-pooping.webp');
     await expect(pug.locator('.pug-bark')).toHaveCount(0);
     await expect(pug).not.toContainText('WOOF!');
     expect((await getState(page)).pugVisible).toBe(true);
 
-    // The replacement GIF (640x360) loads completely before geometry checks.
+    // The animated WebP (640x360) loads completely before geometry checks.
     await page.waitForFunction(() => {
       const img = document.querySelector('#pug-overlay .pug-art');
       return Boolean(img && img.complete && img.naturalWidth > 0);
     });
-    const gif = await pugArt.evaluate((img) => ({
+    const pugInfo = await pugArt.evaluate((img) => ({
       src: img.getAttribute('src'),
       complete: img.complete,
       naturalWidth: img.naturalWidth,
       naturalHeight: img.naturalHeight,
     }));
-    expect(gif).toEqual({
-      src: 'art/pug-pooping.gif',
+    expect(pugInfo).toEqual({
+      src: 'art/pug-pooping.webp',
       complete: true,
       naturalWidth: 640,
       naturalHeight: 360,
     });
+
+    // Transparency guard: the top-left corner of the artwork is transparent
+    // (no baked checkerboard background) in every frame of the animation.
+    const cornerAlpha = await pugArt.evaluate(async (img) => {
+      if (typeof img.decode === 'function') {
+        try {
+          await img.decode();
+        } catch {
+          // complete + naturalWidth > 0 already confirmed the image decoded.
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = 1;
+      canvas.height = 1;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      // 9-arg drawImage samples the source's top-left 1x1 pixel (not a whole-image downscale).
+      ctx.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1);
+      return ctx.getImageData(0, 0, 1, 1).data[3];
+    });
+    expect(cornerAlpha).toBe(0);
 
     // Centered at ~40% of the viewport width, 16:9, fully inside the viewport.
     const geom = await pugArt.evaluate((img) => {
@@ -607,7 +627,7 @@ test.describe('gameplay', () => {
     const pug = page.locator('#pug-overlay');
     await expect(pug).toHaveClass(/is-visible/);
     await expect(pug).toHaveAttribute('aria-hidden', 'false');
-    await expect(pug.locator('.pug-art')).toHaveAttribute('src', 'art/pug-pooping.gif');
+    await expect(pug.locator('.pug-art')).toHaveAttribute('src', 'art/pug-pooping.webp');
     expect((await getState(page)).pugVisible).toBe(true);
 
     expectClean(issues);

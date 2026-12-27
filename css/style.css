@@ -1160,6 +1160,8 @@ html[data-input="keyboard"] .tile:focus-visible {
   display: block;
   width: 100%;
   height: auto;
+  /* The transparent WebP has no baked ground shadow; add a subtle grounded one. */
+  filter: drop-shadow(0 10px 14px rgba(90, 45, 75, 0.28));
 }
 
 /* ---------- Test-only 4-combo trigger (?combo4=1) ------------------------- */

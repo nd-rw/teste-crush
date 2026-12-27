@@ -485,7 +485,7 @@ export function hideToast() {
 let pugTimer = null;
 
 /**
- * Pop up the match-4+ pug GIF for a few seconds.
+ * Pop up the match-4+ pug animation (transparent animated WebP) for a few seconds.
  * Works in instant/reduced-motion mode too (the timeout still applies).
  * @param {{duration?: number}} [options]
  * @returns {Element|null}
